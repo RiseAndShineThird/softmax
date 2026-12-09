@@ -1,0 +1,126 @@
+import React from 'react';
+import {
+  Pressable, ScrollView, StyleSheet, Text, TextInput, View, useColorScheme,
+  type TextInputProps, type ViewStyle, type StyleProp,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+// Bumper-plate colours: red protein, blue carbs, yellow fat. Cobalt accent.
+const light = { bg: '#f3f1ec', card: '#ffffff', ink: '#121211', mute: '#66655f', line: '#e2dfd8', acc: '#1f3fff', protein: '#d1312a', carbs: '#1f5fc7', fat: '#d9a400', ok: '#127a3a', warn: '#fff3c4' };
+const dark = { bg: '#111110', card: '#1b1b1a', ink: '#f1f0ec', mute: '#a09f98', line: '#2d2d2a', acc: '#7088ff', protein: '#ef5a52', carbs: '#5a8fe8', fat: '#f2c230', ok: '#4cc27a', warn: '#3a3214' };
+export type Theme = typeof light;
+export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
+
+export const fmt = (n: number) => Math.round(n).toLocaleString();
+
+export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
+  const t = useTheme();
+  const inner = <View style={{ padding: 16, gap: 16, paddingBottom: 40 }}>{children}</View>;
+  return (
+    <SafeAreaView edges={['left', 'right']} style={{ flex: 1, backgroundColor: t.bg }}>
+      {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{inner}</ScrollView> : inner}
+    </SafeAreaView>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
+  return <View style={[{ backgroundColor: t.card, borderColor: t.line, borderWidth: 1, borderRadius: 18, padding: 16, gap: 8 }, style]}>{children}</View>;
+}
+
+export function T({ children, size = 16, weight = '400', color, mute, style, numberOfLines }: {
+  children: React.ReactNode; size?: number; weight?: '400' | '600' | '700' | '800' | '900'; color?: string; mute?: boolean; style?: any; numberOfLines?: number;
+}) {
+  const t = useTheme();
+  return (
+    <Text numberOfLines={numberOfLines} style={[{ fontSize: size, fontWeight: weight, color: color ?? (mute ? t.mute : t.ink), fontVariant: ['tabular-nums'] }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+export function Button({ title, onPress, kind = 'solid', disabled }: { title: string; onPress: () => void; kind?: 'solid' | 'accent' | 'ghost'; disabled?: boolean }) {
+  const t = useTheme();
+  const bg = kind === 'accent' ? t.acc : kind === 'solid' ? t.ink : 'transparent';
+  const fg = kind === 'accent' ? '#fff' : kind === 'solid' ? t.bg : t.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => ({
+        minHeight: 44, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center', alignItems: 'center',
+        backgroundColor: bg, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: t.line, opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+      })}
+    >
+      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Chip({ label, on, onPress, color }: { label: string; on?: boolean; onPress?: () => void; color?: string }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={{ selected: !!on }}
+      style={{ minHeight: 34, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', borderWidth: 1.5, borderColor: on ? t.ink : color ?? t.line, backgroundColor: on ? t.ink : 'transparent' }}
+    >
+      <Text style={{ color: on ? t.bg : color ?? t.ink, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Bar({ label, value, goal, color, unit = 'g' }: { label?: string; value: number; goal: number; color: string; unit?: string }) {
+  const t = useTheme();
+  const pct = Math.max(0, Math.min(100, goal ? (value / goal) * 100 : 0));
+  return (
+    <View style={{ gap: 5 }}>
+      {label ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T weight="700" size={14}>{label}</T>
+          <T size={14} mute>{fmt(value)} / {fmt(goal)} {unit}</T>
+        </View>
+      ) : null}
+      <View style={{ height: 14, borderRadius: 5, backgroundColor: t.line, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', borderRadius: 5, backgroundColor: color }} />
+      </View>
+    </View>
+  );
+}
+
+export function Field({ label, ...props }: TextInputProps & { label?: string }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 4, flex: 1 }}>
+      {label ? <T size={14} weight="600">{label}</T> : null}
+      <TextInput
+        placeholderTextColor={t.mute}
+        {...props}
+        style={[{ minHeight: 44, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, backgroundColor: t.bg }, props.style]}
+      />
+    </View>
+  );
+}
+
+export const Row = ({ children, gap = 10, style }: { children: React.ReactNode; gap?: number; style?: StyleProp<ViewStyle> }) => (
+  <View style={[{ flexDirection: 'row', alignItems: 'center', gap, flexWrap: 'wrap' }, style]}>{children}</View>
+);
+export const Spread = ({ children }: { children: React.ReactNode }) => (
+  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>{children}</View>
+);
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ padding: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.line, borderRadius: 12 }}>
+      <T mute style={{ textAlign: 'center' }}>{children}</T>
+    </View>
+  );
+}
+
+export const s = StyleSheet.create({ flex1: { flex: 1 } });
+/** Parse a number typed by the user; returns NaN for blank. */
+export const toNum = (v: string) => (v.trim() === '' ? NaN : Number(v.replace(',', '.')));

@@ -1,0 +1,76 @@
+// Run with: npm test   (uses Node's built-in test runner, nothing to install)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  newLift, logSet, rollLift, isStalled, switchToWeight, weekOf, addDays,
+  totals, weeklyRate, weeklyRows, stepsLine, blankState, type Point,
+} from './logic.ts';
+
+const MON = '2026-12-07';
+const bench = () => newLift({ name: 'Bench', group: 'chest', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
+
+test('weeks start on Monday', () => {
+  assert.equal(weekOf('2026-12-13'), MON); // Sunday
+  assert.equal(weekOf(MON), MON);
+  assert.equal(weekOf('2026-12-14'), '2026-12-14');
+});
+
+test('target goes up only after it is hit', () => {
+  let l = bench();
+  l = rollLift(l, addDays(MON, 7));
+  assert.equal(l.target, 6, 'no blind increase on an untouched week');
+  l = logSet(l, addDays(MON, 8), 135, 6).lift;
+  assert.equal(l.hitThisWeek, true);
+  l = rollLift(l, addDays(MON, 14));
+  assert.equal(l.target, 7, 'hit last week, so +1 rep');
+});
+
+test('beating the target mid-week raises it to what was done', () => {
+  const r = logSet(bench(), MON, 135, 9);
+  assert.equal(r.hit, true);
+  assert.equal(r.lift.target, 9);
+  assert.equal(rollLift(r.lift, addDays(MON, 7)).target, 10);
+});
+
+test('a miss keeps the target and counts toward a stall', () => {
+  let l = bench();
+  for (let w = 0; w < 3; w++) {
+    l = logSet(l, addDays(MON, w * 7), 135, 5).lift;
+    assert.equal(l.target, 6);
+  }
+  l = rollLift(l, addDays(MON, 21));
+  assert.equal(l.missedWeeks, 3);
+  assert.equal(isStalled(l), true);
+  const s = switchToWeight(l, 'lb');
+  assert.equal(s.mode, 'weight');
+  assert.equal(s.target, 140);
+  assert.equal(s.reps, 6);
+});
+
+test('weight mode needs both weight and reps', () => {
+  const l = newLift({ name: 'Squat', group: 'legs', mode: 'weight', weight: 185, reps: 5, increment: 5 }, MON);
+  assert.equal(logSet(l, MON, 185, 4).hit, false);
+  const r = logSet(l, MON, 190, 5);
+  assert.equal(r.hit, true);
+  assert.equal(r.lift.target, 190);
+});
+
+test('food totals scale by servings', () => {
+  const t = totals({ steps: 0, log: [{ id: 'a', meal: 'Lunch', servings: 1.5, name: 'x', serving: '4 oz', cal: 200, protein: 30, carbs: 0, fat: 8 }] });
+  assert.deepEqual(t, { cal: 300, protein: 45, carbs: 0, fat: 12 });
+});
+
+test('weekly rate and rows', () => {
+  const pts: Point[] = [];
+  for (let i = 13; i >= 0; i--) pts.push({ date: addDays(MON, -i), value: i >= 7 ? 200 : 199 });
+  assert.equal(weeklyRate(pts, MON), -1);
+  const rows = weeklyRows(pts);
+  assert.equal(rows[0].week, MON);
+  assert.equal(rows[0].raw, 199);
+});
+
+test('steps landmark line', () => {
+  const g = blankState().goals;
+  assert.match(stepsLine(10000, g), /Goal done/);
+  assert.match(stepsLine(5440, g), /Best Buy and back/); // 4560 steps = 2.4 mi = one round trip
+});

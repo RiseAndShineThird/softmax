@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "softmax",
+    "slug": "softmax",
+    "version": "0.1.0",
+    "scheme": "softmax",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.softmax.ios",
+      "infoPlist": {
+        "NSMotionUsageDescription": "softmax reads your step count to track your daily step goal."
+      }
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-camera", { "cameraPermission": "softmax uses the camera to scan barcodes on food packages." }]
+    ]
+  }
+}

@@ -1,0 +1,238 @@
+// Pure app logic: no React, no phone APIs. Everything here is tested in logic.test.ts.
+
+export type Unit = 'lb' | 'kg';
+export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks';
+export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+export const GROUPS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+export type Group = (typeof GROUPS)[number];
+export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** A food as it appears in a list: values are for ONE serving. */
+export interface Food {
+  name: string;
+  serving: string;
+  cal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  barcode?: string;
+}
+export interface Entry extends Food {
+  id: string;
+  meal: Meal;
+  servings: number;
+}
+export interface Day {
+  log: Entry[];
+  steps: number;
+  /** true when steps were typed in by hand, so the phone's count doesn't overwrite them */
+  stepsManual?: boolean;
+}
+export interface LiftSet {
+  date: string;
+  weight: number;
+  reps: number;
+}
+export interface Lift {
+  id: string;
+  name: string;
+  group: Group;
+  /** 'reps': weight stays, target reps climb. 'weight': reps stay, target weight climbs. */
+  mode: 'reps' | 'weight';
+  weight: number;
+  reps: number;
+  /** reps the lift started at; used when switching from reps to weight progression */
+  baseReps: number;
+  target: number;
+  increment: number;
+  week: string;
+  hitThisWeek: boolean;
+  triedThisWeek: boolean;
+  missedWeeks: number;
+  sets: LiftSet[];
+}
+export interface Goals {
+  cal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  steps: number;
+  kcalPerStep: number;
+  stepsPerMile: number;
+  landmark: string;
+  landmarkMiles: number;
+  unit: Unit;
+}
+export interface State {
+  version: 1;
+  goals: Goals;
+  /** index 0 = Monday */
+  schedule: Group[][];
+  myFoods: Food[];
+  days: Record<string, Day>;
+  lifts: Record<string, Lift>;
+  weights: Record<string, number>;
+}
+
+export const blankState = (): State => ({
+  version: 1,
+  goals: {
+    cal: 2600, protein: 180, carbs: 290, fat: 80,
+    steps: 10000, kcalPerStep: 0.05, stepsPerMile: 1900,
+    landmark: 'Best Buy', landmarkMiles: 1.2, unit: 'lb',
+  },
+  schedule: [['chest', 'shoulders'], ['back', 'arms'], ['legs'], [], ['chest', 'shoulders'], ['back', 'arms'], ['legs']],
+  myFoods: [],
+  days: {},
+  lifts: {},
+  weights: {},
+});
+
+// ---------- dates (always local time, as YYYY-MM-DD) ----------
+const pad = (n: number) => String(n).padStart(2, '0');
+export const fmtDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parseDate = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+export const today = () => fmtDate(new Date());
+export const addDays = (s: string, n: number) => {
+  const d = parseDate(s);
+  d.setDate(d.getDate() + n);
+  return fmtDate(d);
+};
+/** Monday of the week containing s */
+export const weekOf = (s: string) => {
+  const d = parseDate(s);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return fmtDate(d);
+};
+/** 0 = Monday … 6 = Sunday */
+export const weekdayIndex = (s: string) => (parseDate(s).getDay() + 6) % 7;
+
+export const newId = () => Math.random().toString(36).slice(2, 10);
+export const round1 = (n: number) => Math.round(n * 10) / 10;
+
+// ---------- food ----------
+export const getDay = (s: State, date: string): Day => s.days[date] ?? { log: [], steps: 0 };
+
+export function totals(day: Day) {
+  const t = { cal: 0, protein: 0, carbs: 0, fat: 0 };
+  for (const e of day.log) {
+    t.cal += e.cal * e.servings;
+    t.protein += e.protein * e.servings;
+    t.carbs += e.carbs * e.servings;
+    t.fat += e.fat * e.servings;
+  }
+  return t;
+}
+
+// ---------- progressive overload ----------
+/** What the user is aiming for this week, e.g. "135 lb × 8". */
+export const targetText = (l: Lift, u: Unit) =>
+  l.mode === 'reps' ? `${l.weight} ${u} × ${l.target}` : `${l.target} ${u} × ${l.reps}`;
+export const nextTargetText = (l: Lift, u: Unit) =>
+  l.mode === 'reps' ? `${l.weight} ${u} × ${l.target + l.increment}` : `${l.target + l.increment} ${u} × ${l.reps}`;
+
+export function isHit(l: Lift, weight: number, reps: number) {
+  return l.mode === 'reps' ? weight >= l.weight && reps >= l.target : weight >= l.target && reps >= l.reps;
+}
+
+/**
+ * Move a lift into the week containing `date`.
+ * The target only climbs if it was hit last week. No blind weekly increase.
+ * Weeks where the lift was tried but not hit count toward a stall.
+ */
+export function rollLift(l: Lift, date: string): Lift {
+  const wk = weekOf(date);
+  if (l.week === wk) return l;
+  const out = { ...l, week: wk, hitThisWeek: false, triedThisWeek: false };
+  if (l.hitThisWeek) {
+    out.target = l.target + l.increment;
+    out.missedWeeks = 0;
+  } else if (l.triedThisWeek) {
+    out.missedWeeks = l.missedWeeks + 1;
+  }
+  return out;
+}
+
+/** Record a set. Beating the target mid-week raises this week's target to what was done. */
+export function logSet(l: Lift, date: string, weight: number, reps: number): { lift: Lift; hit: boolean } {
+  const out = rollLift(l, date);
+  const hit = isHit(out, weight, reps);
+  const lift: Lift = { ...out, triedThisWeek: true, sets: [...out.sets, { date, weight, reps }].slice(-200) };
+  if (hit) {
+    lift.hitThisWeek = true;
+    if (lift.mode === 'reps' && reps > lift.target) lift.target = reps;
+    if (lift.mode === 'weight' && weight > lift.target) lift.target = weight;
+  }
+  return { lift, hit };
+}
+
+export const STALL_WEEKS = 3;
+export const isStalled = (l: Lift) => l.mode === 'reps' && l.missedWeeks >= STALL_WEEKS;
+
+/** Stalled on reps: keep the starting reps, add 2.5 per side (5 lb total; 2.5 kg total in kg). */
+export function switchToWeight(l: Lift, u: Unit): Lift {
+  const jump = u === 'lb' ? 5 : 2.5;
+  return { ...l, mode: 'weight', reps: l.baseReps, target: l.weight + jump, missedWeeks: 0, hitThisWeek: false };
+}
+
+export function newLift(p: { name: string; group: Group; mode: 'reps' | 'weight'; weight: number; reps: number; increment: number }, date: string): Lift {
+  return {
+    id: newId(), name: p.name, group: p.group, mode: p.mode,
+    weight: p.weight, reps: p.reps, baseReps: p.reps,
+    target: p.mode === 'reps' ? p.reps : p.weight,
+    increment: p.increment, week: weekOf(date),
+    hitThisWeek: false, triedThisWeek: false, missedWeeks: 0, sets: [],
+  };
+}
+
+// ---------- body weight ----------
+export type Point = { date: string; value: number };
+export const weightSeries = (s: State): Point[] =>
+  Object.keys(s.weights).sort().map(date => ({ date, value: s.weights[date] }));
+
+export function avgBetween(pts: Point[], from: string, to: string): number | null {
+  const x = pts.filter(p => p.date >= from && p.date <= to);
+  return x.length ? x.reduce((a, p) => a + p.value, 0) / x.length : null;
+}
+/** 7-day average ending on each weigh-in */
+export const rollingAverage = (pts: Point[]): Point[] =>
+  pts.map(p => ({ date: p.date, value: avgBetween(pts, addDays(p.date, -6), p.date)! }));
+
+/** Change per week: last 7 days' average minus the 7 days before. */
+export function weeklyRate(pts: Point[], date: string): number | null {
+  const a = avgBetween(pts, addDays(date, -6), date);
+  const b = avgBetween(pts, addDays(date, -13), addDays(date, -7));
+  return a != null && b != null ? a - b : null;
+}
+
+export interface WeekRow { week: string; average: number; raw: number; change: number | null }
+/** Newest first. raw = the last weigh-in of that week. */
+export function weeklyRows(pts: Point[]): WeekRow[] {
+  const by: Record<string, Point[]> = {};
+  for (const p of pts) (by[weekOf(p.date)] ??= []).push(p);
+  const weeks = Object.keys(by).sort();
+  const rows = weeks.map((week, i) => {
+    const ps = by[week];
+    const average = ps.reduce((a, p) => a + p.value, 0) / ps.length;
+    const prev = i > 0 ? by[weeks[i - 1]] : null;
+    const prevAvg = prev ? prev.reduce((a, p) => a + p.value, 0) / prev.length : null;
+    return { week, average, raw: ps[ps.length - 1].value, change: prevAvg == null ? null : average - prevAvg };
+  });
+  return rows.reverse();
+}
+
+// ---------- steps ----------
+export function stepsLine(steps: number, g: Goals): string {
+  const left = g.steps - steps;
+  if (left <= 0) return `Goal done. ${Math.round(-left).toLocaleString()} steps past it.`;
+  const miles = left / g.stepsPerMile;
+  const trips = miles / (2 * g.landmarkMiles);
+  const like =
+    miles <= g.landmarkMiles * 1.3 ? `about walking to ${g.landmark}`
+    : trips < 1.5 ? `about walking to ${g.landmark} and back`
+    : `${g.landmark} and back ${round1(trips)} times`;
+  return `${Math.round(left).toLocaleString()} steps to go: ${round1(miles)} mi, ${like}.`;
+}
