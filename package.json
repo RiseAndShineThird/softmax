@@ -4,7 +4,7 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
-    "setup": "npm install && npx expo install expo-router expo-camera expo-sensors expo-status-bar expo-linking expo-constants react react-native react-native-screens react-native-safe-area-context react-native-svg @react-native-async-storage/async-storage && npx expo install typescript @types/react -- --save-dev",
+    "setup": "npm install && npx expo install expo-router expo-camera expo-sensors expo-status-bar expo-linking expo-constants react react-dom react-native react-native-screens react-native-safe-area-context react-native-svg @react-native-async-storage/async-storage && npx expo install typescript @types/react -- --save-dev",
     "start": "expo start",
     "test": "node --test src/logic.test.ts"
   },
