@@ -67,7 +67,8 @@ export default function Home() {
         <Rect x="0" y="0" width={width} height={520} fill="url(#glow)" />
       </Svg>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 18 }}>
+      {/* Until the first food is logged, the screen is just the first page: no scrolling, nothing below the arrow. */}
+      <ScrollView scrollEnabled={day.log.length > 0} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: day.log.length ? 40 : 0, gap: 18 }}>
         {/* ---- first screen: logo, the number, macros, then Track pointing at the + ---- */}
         <View style={{ minHeight: firstScreen, paddingTop: insets.top + 20, paddingBottom: 30, gap: 28 }}>
         {/* header */}
@@ -149,6 +150,7 @@ export default function Home() {
 
         </View>
 
+        {day.log.length > 0 && (<>
         {/* ---- below the fold: the rest of the day ---- */}
         <View style={{ height: 24 }} />
         <Pressable onPress={editSteps} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, gap: 8 }}>
@@ -184,6 +186,7 @@ export default function Home() {
             {rate != null ? <T weight="700" color={rate > 0 ? t.protein : t.carbs}>  {rate > 0 ? '+' : ''}{round1(rate)}/wk</T> : null}
           </T>
         </Pressable>
+        </>)}
       </ScrollView>
     </View>
   );
