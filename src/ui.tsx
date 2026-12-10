@@ -7,9 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 // Bumper-plate colours: red protein, blue carbs, yellow fat. Cobalt accent.
 const light = { bg: '#f3f1ec', card: '#ffffff', ink: '#121211', mute: '#66655f', line: '#e2dfd8', acc: '#1f3fff', protein: '#d1312a', carbs: '#1f5fc7', fat: '#d9a400', ok: '#127a3a', warn: '#fff3c4' };
-const dark = { bg: '#111110', card: '#1b1b1a', ink: '#f1f0ec', mute: '#a09f98', line: '#2d2d2a', acc: '#7088ff', protein: '#ef5a52', carbs: '#5a8fe8', fat: '#f2c230', ok: '#4cc27a', warn: '#3a3214' };
+// softmax is a black app: red and blue details on near-black. (The light palette is kept for later.)
+const dark = { bg: '#0a0a0b', card: '#17171a', ink: '#f4f4f2', mute: '#9a9aa2', line: '#2a2a2f', acc: '#7088ff', protein: '#ff4f4a', carbs: '#4f7cff', fat: '#a9bcff', ok: '#4cc27a', warn: '#3a3214' };
 export type Theme = typeof light;
-export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
+export const useTheme = (): Theme => dark;
+void useColorScheme; void light;
 
 /**
  * The softmax wordmark, matching the first prototype: Archivo Black, squeezed to about 80% width,

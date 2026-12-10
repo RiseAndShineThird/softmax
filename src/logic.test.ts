@@ -106,3 +106,18 @@ test('edit servings and meal, then remove', () => {
   s = removeEntry(s, MON, x.id);
   assert.equal(s.days[MON].log.length, 0);
 });
+
+import { foodStreak, sundayWeek } from './logic.ts';
+test('streak counts back from today, or yesterday if today is empty', () => {
+  const s = blankState();
+  for (const i of [1, 2, 3, 5]) s.days[addDays(MON, -i)] = { steps: 0, log: [e('Oats')] };
+  assert.equal(foodStreak(s, MON), 3);
+  s.days[MON] = { steps: 0, log: [e('Rice')] };
+  assert.equal(foodStreak(s, MON), 4);
+  assert.equal(foodStreak(blankState(), MON), 0);
+});
+test('week strip runs Sunday to Saturday', () => {
+  const w = sundayWeek('2026-12-09');
+  assert.equal(w[0], '2026-12-06');
+  assert.equal(w[6], '2026-12-12');
+});

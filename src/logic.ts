@@ -290,3 +290,18 @@ export function removeEntry(s: State, date: string, id: string): State {
   const day = getDay(s, date);
   return { ...s, days: { ...s.days, [date]: { ...day, log: day.log.filter(e => e.id !== id) } } };
 }
+
+/** Days in a row with at least one food logged, ending today (or yesterday, if today is still empty). */
+export function foodStreak(s: State, date: string): number {
+  const logged = (d: string) => (s.days[d]?.log.length ?? 0) > 0;
+  let d = logged(date) ? date : addDays(date, -1);
+  let n = 0;
+  while (logged(d) && n < 3650) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+/** The 7 days (Sunday to Saturday) of the week containing `date`. */
+export function sundayWeek(date: string): string[] {
+  const start = addDays(date, -parseDate(date).getDay());
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}

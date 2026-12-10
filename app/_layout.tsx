@@ -10,7 +10,7 @@ export default function RootLayout() {
   useFonts({ Archivo_900Black });
   return (
     <StoreProvider>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <Nav />
     </StoreProvider>
   );
@@ -22,6 +22,7 @@ function Nav() {
   return (
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="goals" options={{ title: 'Goals', headerStyle: { backgroundColor: t.bg }, headerTintColor: t.ink, headerShadowVisible: false, contentStyle: { backgroundColor: t.bg } }} />
       <Stack.Screen name="add-food" options={{ ...modal, title: 'Add food' }} />
       <Stack.Screen name="scan" options={{ ...modal, title: 'Scan barcode' }} />
       <Stack.Screen name="entry" options={{ ...modal, title: 'Edit entry' }} />
