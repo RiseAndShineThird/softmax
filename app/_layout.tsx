@@ -24,6 +24,7 @@ function Nav() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="add-food" options={{ ...modal, title: 'Add food' }} />
       <Stack.Screen name="scan" options={{ ...modal, title: 'Scan barcode' }} />
+      <Stack.Screen name="entry" options={{ ...modal, title: 'Edit entry' }} />
       <Stack.Screen name="lift" options={{ ...modal, title: 'Lift' }} />
     </Stack>
   );

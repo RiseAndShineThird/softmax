@@ -236,3 +236,57 @@ export function stepsLine(steps: number, g: Goals): string {
     : `${g.landmark} and back ${round1(trips)} times`;
   return `${Math.round(left).toLocaleString()} steps to go: ${round1(miles)} mi, ${like}.`;
 }
+
+// ---------- faster logging ----------
+const foodKey = (f: Food) => `${f.name}|${f.serving}`;
+const toFood = (e: Entry): Food => {
+  const f: Food = { name: e.name, serving: e.serving, cal: e.cal, protein: e.protein, carbs: e.carbs, fat: e.fat };
+  if (e.barcode) f.barcode = e.barcode;
+  return f;
+};
+
+/** Foods logged most recently, newest first, no repeats. */
+export function recentFoods(s: State, limit = 12): Food[] {
+  const seen = new Set<string>();
+  const out: Food[] = [];
+  for (const d of Object.keys(s.days).sort().reverse()) {
+    const log = s.days[d].log;
+    for (let i = log.length - 1; i >= 0; i--) {
+      const k = foodKey(log[i]);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(toFood(log[i]));
+      if (out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
+/** The closest earlier day that has something logged for this meal (looks back up to 14 days). */
+export function lastMealDay(s: State, date: string, meal: Meal): string | null {
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(date, -i);
+    if (s.days[d]?.log.some(e => e.meal === meal)) return d;
+  }
+  return null;
+}
+
+/** Copy every entry of one meal from one day onto another (new ids, same servings). */
+export function copyMeal(s: State, from: string, to: string, meal: Meal): State {
+  const src = getDay(s, from).log.filter(e => e.meal === meal);
+  if (!src.length) return s;
+  const day = getDay(s, to);
+  const copies = src.map(e => ({ ...e, id: newId() }));
+  return { ...s, days: { ...s.days, [to]: { ...day, log: [...day.log, ...copies] } } };
+}
+
+/** Change an entry's servings and/or meal. */
+export function updateEntry(s: State, date: string, id: string, patch: { servings?: number; meal?: Meal }): State {
+  const day = getDay(s, date);
+  return { ...s, days: { ...s.days, [date]: { ...day, log: day.log.map(e => (e.id === id ? { ...e, ...patch } : e)) } } };
+}
+
+export function removeEntry(s: State, date: string, id: string): State {
+  const day = getDay(s, date);
+  return { ...s, days: { ...s.days, [date]: { ...day, log: day.log.filter(e => e.id !== id) } } };
+}

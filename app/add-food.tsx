@@ -5,7 +5,7 @@ import { useStore } from '../src/store';
 import { FOOD_LIBRARY } from '../src/foods';
 import { addEntry } from '../src/addEntry';
 import { FoodConfirm } from '../src/FoodConfirm';
-import { today, type Food, type Meal } from '../src/logic';
+import { recentFoods, today, type Food, type Meal } from '../src/logic';
 import { Button, Card, Chip, Field, Row, Screen, Spread, T, fmt, toNum, useTheme } from '../src/ui';
 
 export default function AddFood() {
@@ -18,11 +18,29 @@ export default function AddFood() {
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Food | null>(null);
 
-  const results = useMemo(() => {
+  // With an empty search: recent foods first, then everything else. With a search: matches from all of them.
+  type Row = Food & { mine?: boolean; header?: string };
+  const results = useMemo((): Row[] => {
     const q = query.trim().toLowerCase();
-    const mine = state.myFoods.map(f => ({ ...f, mine: true }));
-    return [...mine, ...FOOD_LIBRARY.map(f => ({ ...f, mine: false }))].filter(f => !q || f.name.toLowerCase().includes(q)).slice(0, 40);
-  }, [query, state.myFoods]);
+    const key = (f: Food) => `${f.name}|${f.serving}`;
+    const mine: Row[] = state.myFoods.map(f => ({ ...f, mine: true }));
+    const all: Row[] = [...mine, ...FOOD_LIBRARY];
+    if (q) {
+      const seen = new Set<string>();
+      return [...recentFoods(state, 50), ...all].filter(f => {
+        if (seen.has(key(f)) || !f.name.toLowerCase().includes(q)) return false;
+        seen.add(key(f));
+        return true;
+      }).slice(0, 40);
+    }
+    const recent = recentFoods(state, 8);
+    const used = new Set(recent.map(key));
+    const rest = all.filter(f => !used.has(key(f))).slice(0, 30);
+    return [
+      ...recent.map((f, i) => (i === 0 ? { ...f, header: 'Recent' } : f)),
+      ...rest.map((f, i) => (i === 0 ? { ...f, header: recent.length ? 'All foods' : undefined } : f)),
+    ];
+  }, [query, state.days, state.myFoods]);
 
   const add = (food: Food, servings: number, remember: boolean) => {
     update(s => addEntry(s, date, meal, food, servings, remember));
@@ -56,7 +74,8 @@ export default function AddFood() {
           <Field value={query} onChangeText={setQuery} placeholder="Search chicken, oats, rice…" autoFocus autoCorrect={false} />
           <Card style={{ paddingVertical: 4 }}>
             {results.length === 0 ? <T mute style={{ paddingVertical: 12 }}>No match. Try Quick add.</T> : results.map((r, i) => (
-              <Pressable key={`${r.name}-${r.serving}-${i}`} onPress={() => { const { mine, ...food } = r; setPicked(food); }} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: t.line, minHeight: 52 }}>
+              <Pressable key={`${r.name}-${r.serving}-${i}`} onPress={() => { const { mine, header, ...food } = r; setPicked(food); }} style={{ paddingVertical: 10, borderTopWidth: i && !r.header ? 1 : 0, borderTopColor: t.line, minHeight: 52 }}>
+                {r.header ? <T size={13} weight="700" mute style={{ paddingBottom: 6, paddingTop: i ? 10 : 0 }}>{r.header}</T> : null}
                 <Spread>
                   <View style={{ flex: 1 }}>
                     <T weight="700">{r.name}{r.mine ? <T size={12} color={t.acc}>  mine</T> : null}</T>

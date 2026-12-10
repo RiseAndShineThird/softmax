@@ -74,3 +74,35 @@ test('steps landmark line', () => {
   assert.match(stepsLine(10000, g), /Goal done/);
   assert.match(stepsLine(5440, g), /Best Buy and back/); // 4560 steps = 2.4 mi = one round trip
 });
+
+import { recentFoods, lastMealDay, copyMeal, updateEntry, removeEntry, type Entry } from './logic.ts';
+const e = (name: string, meal: Entry['meal'] = 'Lunch', servings = 1): Entry =>
+  ({ id: name + Math.random(), meal, servings, name, serving: '1', cal: 100, protein: 10, carbs: 10, fat: 1 });
+
+test('recent foods: newest first, no repeats', () => {
+  const s = blankState();
+  s.days[addDays(MON, -1)] = { steps: 0, log: [e('Oats'), e('Rice')] };
+  s.days[MON] = { steps: 0, log: [e('Rice'), e('Eggs')] };
+  assert.deepEqual(recentFoods(s).map(f => f.name), ['Eggs', 'Rice', 'Oats']);
+});
+
+test('copy a meal from the last day it was logged', () => {
+  let s = blankState();
+  s.days[addDays(MON, -2)] = { steps: 0, log: [e('Oats', 'Breakfast'), e('Whey', 'Breakfast'), e('Rice', 'Lunch')] };
+  const from = lastMealDay(s, MON, 'Breakfast');
+  assert.equal(from, addDays(MON, -2));
+  s = copyMeal(s, from!, MON, 'Breakfast');
+  assert.deepEqual(s.days[MON].log.map(x => x.name), ['Oats', 'Whey']);
+  assert.equal(lastMealDay(s, MON, 'Dinner'), null);
+});
+
+test('edit servings and meal, then remove', () => {
+  let s = blankState();
+  const x = e('Rice');
+  s.days[MON] = { steps: 0, log: [x] };
+  s = updateEntry(s, MON, x.id, { servings: 2, meal: 'Dinner' });
+  assert.equal(s.days[MON].log[0].servings, 2);
+  assert.equal(s.days[MON].log[0].meal, 'Dinner');
+  s = removeEntry(s, MON, x.id);
+  assert.equal(s.days[MON].log.length, 0);
+});
