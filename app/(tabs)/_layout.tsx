@@ -1,8 +1,8 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
-import { Plus } from '../../src/icons';
+import { Barcode, Bookmark, Close, Pencil, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
 // Simple text glyphs keep the app free of icon packages for now.
@@ -14,24 +14,52 @@ const mealNow = () => {
   return h < 10.5 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks';
 };
 
-/** The big round + in the middle of the tab bar: opens Add food for the meal that fits the time of day. */
+/**
+ * The big round + in the middle of the tab bar. Tapping it dims the screen and fans out three choices:
+ * type it in (left), scan a barcode (middle), or pick from saved and recent foods (right).
+ * The meal is guessed from the time of day and can be changed on the next screen.
+ */
 function TrackButton() {
   const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const go = (pathname: '/add-food' | '/scan', mode?: 'quick' | 'search') => {
+    setOpen(false);
+    router.push({ pathname, params: { meal: mealNow(), date: today(), ...(mode ? { mode } : {}) } });
+  };
+  const big = (pressed: boolean) => ({
+    width: 68, height: 68, borderRadius: 34, backgroundColor: t.ink, alignItems: 'center' as const, justifyContent: 'center' as const,
+    borderWidth: 4, borderColor: t.bg, opacity: pressed ? 0.8 : 1,
+    shadowColor: t.acc, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
+  });
+  const choice = (label: string, icon: React.ReactNode, onPress: () => void, lift: number) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: t.card, borderWidth: 1, borderColor: t.line,
+        alignItems: 'center', justifyContent: 'center', marginBottom: lift, opacity: pressed ? 0.7 : 1 })}>
+      {icon}
+    </Pressable>
+  );
+  // Where the + sits, measured from the bottom of the screen (tab bar is 88 tall; the + rises 26 above it).
+  const plusBottom = 88 - 68 + 26 - 4;
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Track food"
-        onPress={() => router.push({ pathname: '/add-food', params: { meal: mealNow(), date: today() } })}
-        style={({ pressed }) => ({
-          width: 68, height: 68, borderRadius: 34, marginTop: -26,
-          backgroundColor: t.ink, alignItems: 'center', justifyContent: 'center',
-          borderWidth: 4, borderColor: t.bg, opacity: pressed ? 0.8 : 1,
-          shadowColor: t.acc, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
-        })}
-      >
+      <Pressable accessibilityRole="button" accessibilityLabel="Track food" onPress={() => setOpen(true)} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
         <Plus color={t.bg} size={32} />
       </Pressable>
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }}>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom + 68 + 18, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 22 }}>
+            {choice('Type it in', <Pencil color={t.ink} />, () => go('/add-food', 'quick'), 0)}
+            {choice('Scan a barcode', <Barcode color={t.ink} />, () => go('/scan'), 28)}
+            {choice('Saved and recent foods', <Bookmark color={t.ink} />, () => go('/add-food', 'search'), 0)}
+          </View>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom, alignItems: 'center' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setOpen(false)} style={({ pressed }) => big(pressed)}>
+              <Close color={t.bg} size={32} />
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

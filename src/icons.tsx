@@ -42,3 +42,31 @@ export const ArrowDown = ({ size = 80, color }: P) => (
     <Path d="M3 39l7 7 7-7" {...stroke(color)} strokeWidth={1.5} />
   </Svg>
 );
+export const Pencil = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M11 4.5H6a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h11.5a2 2 0 0 0 2-2v-5" {...stroke(color)} />
+    <Path d="M18.4 3.6a2 2 0 0 1 2.9 2.9L12.5 15.3 9 16l.7-3.5z" {...stroke(color)} />
+  </Svg>
+);
+export const Barcode = ({ size = 30, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3 7V5a1 1 0 0 1 1-1h2M18 4h2a1 1 0 0 1 1 1v2M21 17v2a1 1 0 0 1-1 1h-2M6 20H4a1 1 0 0 1-1-1v-2" {...stroke(color)} />
+    <Line x1="7" y1="8" x2="7" y2="16" {...stroke(color)} />
+    <Line x1="10" y1="8" x2="10" y2="16" {...stroke(color)} strokeWidth={2.6} />
+    <Line x1="13" y1="8" x2="13" y2="16" {...stroke(color)} />
+    <Line x1="15.5" y1="8" x2="15.5" y2="16" {...stroke(color)} strokeWidth={2.6} />
+    <Line x1="18" y1="8" x2="18" y2="16" {...stroke(color)} />
+  </Svg>
+);
+export const Bookmark = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M7 3.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V4.5a1 1 0 0 1 1-1z" {...stroke(color)} />
+  </Svg>
+);
+export const Close = ({ size = 30, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx="12" cy="12" r="9.5" {...stroke(color)} />
+    <Line x1="9" y1="9" x2="15" y2="15" {...stroke(color)} />
+    <Line x1="15" y1="9" x2="9" y2="15" {...stroke(color)} />
+  </Svg>
+);

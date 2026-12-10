@@ -10,11 +10,11 @@ import { Button, Card, Chip, Field, Row, Screen, Spread, T, fmt, toNum, useTheme
 
 export default function AddFood() {
   const t = useTheme();
-  const params = useLocalSearchParams<{ meal?: string; date?: string }>();
+  const params = useLocalSearchParams<{ meal?: string; date?: string; mode?: string }>();
   const [meal, setMeal] = useState<Meal>((params.meal ?? 'Snacks') as Meal);
   const date = params.date ?? today();
   const { state, update } = useStore();
-  const [mode, setMode] = useState<'search' | 'quick'>('search');
+  const [mode, setMode] = useState<'search' | 'quick'>(params.mode === 'quick' ? 'quick' : 'search');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Food | null>(null);
 
