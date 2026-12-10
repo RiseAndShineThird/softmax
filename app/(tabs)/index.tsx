@@ -117,9 +117,9 @@ export default function Home() {
 
         {/* one prompt to track; once there's food, today's log takes its place */}
         {day.log.length === 0 ? (
-          <View style={{ alignItems: 'center', gap: 6, marginTop: 'auto' }}>
-            <T size={30} weight="800">Track</T>
-            <T mute style={{ textAlign: 'center', maxWidth: 280 }}>Log your first meal of the day.</T>
+          <View style={{ alignItems: 'center', gap: 6, marginTop: 36 }}>
+            <T size={30} weight="800">Track Your Meal</T>
+            <T mute style={{ textAlign: 'center', maxWidth: 290 }}>Start tracking your progress by logging your first meal of the day.</T>
             {/* the arrow stops just above the raised + button (it sticks up about 30px into this screen) */}
             <View style={{ marginTop: 8 }}><ArrowDown color={t.mute} size={90} /></View>
           </View>
