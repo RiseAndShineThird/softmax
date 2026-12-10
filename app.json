@@ -15,7 +15,17 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-camera", { "cameraPermission": "softmax uses the camera to scan barcodes on food packages." }]
-    ]
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "softmax uses the camera to scan barcodes on food packages."
+        }
+      ]
+    ],
+    "backgroundColor": "#0a0a0b",
+    "splash": {
+      "backgroundColor": "#0a0a0b",
+      "resizeMode": "contain"
+    }
   }
 }

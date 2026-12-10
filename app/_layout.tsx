@@ -10,14 +10,14 @@ import { useEffect, useState } from 'react';
 export default function RootLayout() {
   // The logo font loads in the background; until then the logo shows in the system font.
   const [fontsLoaded] = useFonts({ Archivo_900Black });
-  // Start the opening animation once the logo font is in, or after a second at most.
+  // The loading screen waits for the logo font, or a second at most (it also waits for your saved data).
   const [waited, setWaited] = useState(false);
   useEffect(() => { const id = setTimeout(() => setWaited(true), 1000); return () => clearTimeout(id); }, []);
   return (
     <StoreProvider>
       <StatusBar style="light" />
       <Nav />
-      <Intro ready={fontsLoaded || waited} />
+      <Intro fontReady={fontsLoaded || waited} />
     </StoreProvider>
   );
 }
