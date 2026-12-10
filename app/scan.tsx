@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '../src/store';
@@ -78,7 +78,21 @@ export default function Scan() {
             onBack={again}
             onAdd={q => { update(s => addEntry(s, date, meal, phase.food, q, true)); router.back(); }}
           />
-          <T size={13} mute>From {phase.source}. Check it against the label, since databases can be wrong. Scanned foods are saved to your foods.</T>
+          <T size={13} mute>Check it against the label, since databases can be wrong. Scanned foods are saved to your foods.</T>
+          {/* Credit the data source on the screen that shows its data (Open Food Facts' license asks for this). */}
+          {phase.source === 'Open Food Facts' ? (
+            <T size={13} mute>
+              Nutrition data © Open Food Facts contributors, under the Open Database License.{' '}
+              <T size={13} color={t.acc} onPress={() => Linking.openURL('https://world.openfoodfacts.org')}>openfoodfacts.org</T>
+            </T>
+          ) : phase.source === 'USDA' ? (
+            <T size={13} mute>
+              Nutrition data from{' '}
+              <T size={13} color={t.acc} onPress={() => Linking.openURL('https://fdc.nal.usda.gov')}>USDA FoodData Central</T>.
+            </T>
+          ) : (
+            <T size={13} mute>From your saved foods.</T>
+          )}
         </>
       )}
       {phase.kind === 'missing' && (
