@@ -52,7 +52,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontWeight: '700' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('◉') }} />
+      <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false, tabBarIcon: icon('◉') }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="weight" options={{ title: 'Weight', tabBarIcon: icon('∿') }} />
