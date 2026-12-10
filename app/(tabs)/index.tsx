@@ -16,7 +16,10 @@ import { ArrowDown, Flame, Gauge, Gear, Info } from '../../src/icons';
 export default function Home() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // The first screen fills exactly the space above the tab bar, so the Track arrow lands on the + button.
+  const TAB_BAR = 88;
+  const firstScreen = height - TAB_BAR;
   const { state, update } = useStore();
   const stepStatus = usePhoneSteps();
   const g = state.goals;
@@ -64,20 +67,22 @@ export default function Home() {
         <Rect x="0" y="0" width={width} height={520} fill="url(#glow)" />
       </Svg>
 
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 40, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 18 }}>
+        {/* ---- first screen: logo, the number, macros, then Track pointing at the + ---- */}
+        <View style={{ minHeight: firstScreen, paddingTop: insets.top + 20, paddingBottom: 30, gap: 28 }}>
         {/* header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Pressable accessibilityLabel="About the data" style={circle} onPress={() => Alert.alert('About the numbers', 'Built-in foods are typical estimates. Scanned foods come from USDA FoodData Central or Open Food Facts and can be wrong, so check them against the label. Calories burned are estimated from your steps. softmax is not medical advice.')}>
             <Info color={t.ink} />
           </Pressable>
-          <Logo size={34} />
+          <Logo size={46} />
           <Pressable accessibilityLabel="Goals and settings" style={circle} onPress={() => router.navigate('/goals')}>
             <Gear color={t.ink} />
           </Pressable>
         </View>
 
         {/* the number */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24 }}>
           <Pressable onPress={editSteps} style={{ width: 82, alignItems: 'center', gap: 6 }} accessibilityLabel={`${fmt(burned)} calories burned from steps`}>
             <Gauge color={t.ink} />
             <T size={20} weight="700">{fmt(burned)}</T>
@@ -112,10 +117,11 @@ export default function Home() {
 
         {/* one prompt to track; once there's food, today's log takes its place */}
         {day.log.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingTop: 10, gap: 6 }}>
+          <View style={{ alignItems: 'center', gap: 6, marginTop: 'auto' }}>
             <T size={30} weight="800">Track</T>
             <T mute style={{ textAlign: 'center', maxWidth: 280 }}>Log your first meal of the day.</T>
-            <View style={{ marginTop: 8 }}><ArrowDown color={t.mute} size={80} /></View>
+            {/* the arrow stops just above the raised + button (it sticks up about 30px into this screen) */}
+            <View style={{ marginTop: 8 }}><ArrowDown color={t.mute} size={90} /></View>
           </View>
         ) : (
           <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 1, borderColor: t.line }}>
@@ -141,7 +147,10 @@ export default function Home() {
           </View>
         )}
 
-        {/* the rest of the day, at a glance */}
+        </View>
+
+        {/* ---- below the fold: the rest of the day ---- */}
+        <View style={{ height: 24 }} />
         <Pressable onPress={editSteps} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <T size={17} weight="700">Steps</T>
