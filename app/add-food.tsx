@@ -5,13 +5,13 @@ import { useStore } from '../src/store';
 import { FOOD_LIBRARY } from '../src/foods';
 import { addEntry } from '../src/addEntry';
 import { FoodConfirm } from '../src/FoodConfirm';
-import { recentFoods, today, type Food, type Meal } from '../src/logic';
+import { MEALS, recentFoods, today, type Food, type Meal } from '../src/logic';
 import { Button, Card, Chip, Field, Row, Screen, Spread, T, fmt, toNum, useTheme } from '../src/ui';
 
 export default function AddFood() {
   const t = useTheme();
   const params = useLocalSearchParams<{ meal?: string; date?: string }>();
-  const meal = (params.meal ?? 'Snacks') as Meal;
+  const [meal, setMeal] = useState<Meal>((params.meal ?? 'Snacks') as Meal);
   const date = params.date ?? today();
   const { state, update } = useStore();
   const [mode, setMode] = useState<'search' | 'quick'>('search');
@@ -60,8 +60,10 @@ export default function AddFood() {
 
   return (
     <Screen>
-      <T size={20} weight="800">Add to {meal}</T>
+      <T size={20} weight="800">Track food</T>
+      <Row gap={6}>{MEALS.map(m => <Chip key={m} label={m} on={meal === m} onPress={() => setMeal(m)} />)}</Row>
       <Row>
+        <T size={13} mute style={{ width: '100%' }}>How do you want to add it?</T>
         <Chip label="Search foods" on={mode === 'search'} onPress={() => { setMode('search'); setPicked(null); }} />
         <Chip label="Quick add" on={mode === 'quick'} onPress={() => setMode('quick')} />
         <Chip label="Scan barcode" onPress={() => router.replace({ pathname: '/scan', params: { meal, date } })} />

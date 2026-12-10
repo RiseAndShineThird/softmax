@@ -6,11 +6,11 @@ import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
-  MEALS, addDays, avgBetween, copyMeal, foodStreak, getDay, lastMealDay, round1, stepsLine,
+  MEALS, addDays, avgBetween, foodStreak, getDay, round1, stepsLine,
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
-import { Flame, Gauge, Gear, Info } from '../../src/icons';
+import { ArrowDown, Flame, Gauge, Gear, Info } from '../../src/icons';
 
 /** Home: tells you where you stand first. The only thing it asks for is the + below. */
 export default function Home() {
@@ -110,48 +110,36 @@ export default function Home() {
           })}
         </View>
 
-        {/* nudge to track when nothing is logged yet */}
-        {day.log.length === 0 && (
+        {/* one prompt to track; once there's food, today's log takes its place */}
+        {day.log.length === 0 ? (
           <View style={{ alignItems: 'center', paddingTop: 10, gap: 6 }}>
             <T size={30} weight="800">Track</T>
-            <T mute style={{ textAlign: 'center', maxWidth: 280 }}>Log your first meal of the day with the + below, or add straight to a meal.</T>
+            <T mute style={{ textAlign: 'center', maxWidth: 280 }}>Log your first meal of the day.</T>
+            <View style={{ marginTop: 8 }}><ArrowDown color={t.mute} size={80} /></View>
+          </View>
+        ) : (
+          <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 1, borderColor: t.line }}>
+            {MEALS.filter(m => day.log.some(e => e.meal === m)).map((m, mi) => {
+              const es = day.log.filter(e => e.meal === m);
+              const cal = es.reduce((a, e) => a + e.cal * e.servings, 0);
+              return (
+                <View key={m} style={{ paddingVertical: 10, borderTopWidth: mi ? 1 : 0, borderTopColor: t.line, gap: 4 }}>
+                  <T size={17} weight="700">{m}<T mute>  {fmt(cal)} kcal</T></T>
+                  {es.map(e => (
+                    <Pressable key={e.id} accessibilityHint="Edit servings or meal" onPress={() => router.push({ pathname: '/entry', params: { date, id: e.id } })}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
+                      <View style={{ flex: 1 }}>
+                        <T numberOfLines={1}>{e.name}</T>
+                        <T size={12} mute>{e.servings} × {e.serving}</T>
+                      </View>
+                      <T weight="700">{fmt(e.cal * e.servings)}</T>
+                    </Pressable>
+                  ))}
+                </View>
+              );
+            })}
           </View>
         )}
-
-        {/* today's food log (what used to be the Food tab) */}
-        <View style={{ backgroundColor: t.card, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 6, borderWidth: 1, borderColor: t.line }}>
-          {MEALS.map((m, mi) => {
-            const es = day.log.filter(e => e.meal === m);
-            const cal = es.reduce((a, e) => a + e.cal * e.servings, 0);
-            const from = es.length ? null : lastMealDay(state, date, m);
-            return (
-              <View key={m} style={{ paddingVertical: 10, borderTopWidth: mi ? 1 : 0, borderTopColor: t.line, gap: 4 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <T size={17} weight="700" style={{ flex: 1 }}>{m}{es.length ? <T mute>  {fmt(cal)} kcal</T> : null}</T>
-                  {from && (
-                    <Pressable onPress={() => update(s => copyMeal(s, from, date, m))} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: t.line }}>
-                      <T size={13} weight="600">{from === addDays(date, -1) ? 'Copy yesterday' : 'Copy last'}</T>
-                    </Pressable>
-                  )}
-                  <Pressable accessibilityLabel={`Add to ${m}`} onPress={() => router.push({ pathname: '/add-food', params: { meal: m, date } })} hitSlop={8}
-                    style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.acc, alignItems: 'center', justifyContent: 'center' }}>
-                    <T size={22} weight="700" color="#fff" style={{ lineHeight: 24 }}>+</T>
-                  </Pressable>
-                </View>
-                {es.map(e => (
-                  <Pressable key={e.id} accessibilityHint="Edit servings or meal" onPress={() => router.push({ pathname: '/entry', params: { date, id: e.id } })}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 }}>
-                    <View style={{ flex: 1 }}>
-                      <T numberOfLines={1}>{e.name}</T>
-                      <T size={12} mute>{e.servings} × {e.serving}</T>
-                    </View>
-                    <T weight="700">{fmt(e.cal * e.servings)}</T>
-                  </Pressable>
-                ))}
-              </View>
-            );
-          })}
-        </View>
 
         {/* the rest of the day, at a glance */}
         <Pressable onPress={editSteps} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, gap: 8 }}>
