@@ -4,14 +4,20 @@ import { useFonts } from '@expo-google-fonts/archivo/useFonts';
 import { Archivo_900Black } from '@expo-google-fonts/archivo/900Black';
 import { StoreProvider } from '../src/store';
 import { useTheme } from '../src/ui';
+import { Intro } from '../src/Intro';
+import { useEffect, useState } from 'react';
 
 export default function RootLayout() {
   // The logo font loads in the background; until then the logo shows in the system font.
-  useFonts({ Archivo_900Black });
+  const [fontsLoaded] = useFonts({ Archivo_900Black });
+  // Start the opening animation once the logo font is in, or after a second at most.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setWaited(true), 1000); return () => clearTimeout(id); }, []);
   return (
     <StoreProvider>
       <StatusBar style="light" />
       <Nav />
+      <Intro ready={fontsLoaded || waited} />
     </StoreProvider>
   );
 }
