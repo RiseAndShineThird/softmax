@@ -53,10 +53,12 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('◉') }} />
-      <Tabs.Screen name="food" options={{ title: 'Food', tabBarIcon: icon('▤') }} />
-      <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
+      <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="weight" options={{ title: 'Weight', tabBarIcon: icon('∿') }} />
+      <Tabs.Screen name="goals" options={{ title: 'Goals', tabBarIcon: icon('◎') }} />
+      {/* Food now lives on Home. Its old screen stays (hidden) for browsing past days, which will move into settings later. */}
+      <Tabs.Screen name="food" options={{ title: 'Food log', href: null }} />
     </Tabs>
   );
 }

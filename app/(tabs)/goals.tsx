@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { useStore } from '../src/store';
-import type { Goals as G } from '../src/logic';
-import { Button, Card, Chip, Field, Row, Screen, T, toNum } from '../src/ui';
+import { useStore } from '../../src/store';
+import type { Goals as G } from '../../src/logic';
+import { Button, Card, Chip, Field, Row, Screen, T, toNum } from '../../src/ui';
 
 const NUMS: [keyof G, string][] = [
   ['cal', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'],
