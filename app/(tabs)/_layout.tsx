@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
-import { Barcode, Bookmark, Close, Pencil, Plus } from '../../src/icons';
+import { Barcode, Bookmark, Pencil, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
 // Simple text glyphs keep the app free of icon packages for now.
@@ -17,48 +17,79 @@ const mealNow = () => {
 /**
  * The big round + in the middle of the tab bar. Tapping it dims the screen and fans out three choices:
  * type it in (left), scan a barcode (middle), or pick from saved and recent foods (right).
+ * The choices spring up out of the + while the + turns into an ×; closing plays it backwards.
  * The meal is guessed from the time of day and can be changed on the next screen.
  */
 function TrackButton() {
   const t = useTheme();
   const [open, setOpen] = useState(false);
-  const go = (pathname: '/add-food' | '/scan', mode?: 'quick' | 'search') => {
-    setOpen(false);
-    router.push({ pathname, params: { meal: mealNow(), date: today(), ...(mode ? { mode } : {}) } });
+  const anim = useRef(new Animated.Value(0)).current;
+
+  const show = () => {
+    setOpen(true);
+    anim.setValue(0);
+    Animated.spring(anim, { toValue: 1, friction: 7, tension: 80, useNativeDriver: true }).start();
   };
+  const hide = (then?: () => void) => {
+    Animated.timing(anim, { toValue: 0, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      setOpen(false);
+      then?.();
+    });
+  };
+  const go = (pathname: '/add-food' | '/scan', mode?: 'quick' | 'search') =>
+    hide(() => router.push({ pathname, params: { meal: mealNow(), date: today(), ...(mode ? { mode } : {}) } }));
+
   const big = (pressed: boolean) => ({
     width: 68, height: 68, borderRadius: 34, backgroundColor: t.ink, alignItems: 'center' as const, justifyContent: 'center' as const,
     borderWidth: 4, borderColor: t.bg, opacity: pressed ? 0.8 : 1,
     shadowColor: t.acc, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 4 },
   });
-  const choice = (label: string, icon: React.ReactNode, onPress: () => void, lift: number) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: t.card, borderWidth: 1, borderColor: t.line,
-        alignItems: 'center', justifyContent: 'center', marginBottom: lift, opacity: pressed ? 0.7 : 1 })}>
-      {icon}
-    </Pressable>
-  );
+
+  // Each choice starts tucked behind the + (offset dx, dy, shrunk) and springs into place, slightly staggered.
+  const choice = (label: string, icon: React.ReactNode, onPress: () => void, lift: number, dx: number, delay: number) => {
+    const p = anim.interpolate({ inputRange: [delay, 1], outputRange: [0, 1], extrapolateLeft: 'clamp' });
+    return (
+      <Animated.View style={{
+        marginBottom: lift,
+        opacity: anim.interpolate({ inputRange: [delay, delay + 0.4], outputRange: [0, 1], extrapolate: 'clamp' }),
+        transform: [
+          { translateX: p.interpolate({ inputRange: [0, 1], outputRange: [dx, 0] }) },
+          { translateY: p.interpolate({ inputRange: [0, 1], outputRange: [110 + lift, 0] }) },
+          { scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) },
+        ],
+      }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+          style={({ pressed }) => ({ width: 72, height: 72, borderRadius: 36, backgroundColor: t.card, borderWidth: 1, borderColor: t.line,
+            alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+          {icon}
+        </Pressable>
+      </Animated.View>
+    );
+  };
   // Where the + sits, measured from the bottom of the screen (tab bar is 88 tall; the + rises 26 above it).
   const plusBottom = 88 - 68 + 26 - 4;
+  const spin = anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Track food" onPress={() => setOpen(true)} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Track food" onPress={show} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
         <Plus color={t.bg} size={32} />
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable accessibilityLabel="Close" onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom + 68 + 18, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 22 }}>
-            {choice('Type it in', <Pencil color={t.ink} />, () => go('/add-food', 'quick'), 0)}
-            {choice('Scan a barcode', <Barcode color={t.ink} />, () => go('/scan'), 28)}
-            {choice('Saved and recent foods', <Bookmark color={t.ink} />, () => go('/add-food', 'search'), 0)}
-          </View>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom, alignItems: 'center' }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setOpen(false)} style={({ pressed }) => big(pressed)}>
-              <Close color={t.bg} size={32} />
-            </Pressable>
-          </View>
-        </Pressable>
+      <Modal visible={open} transparent animationType="none" onRequestClose={() => hide()}>
+        <Animated.View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
+          <Pressable accessibilityLabel="Close" onPress={() => hide()} style={{ flex: 1 }} />
+        </Animated.View>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom + 68 + 18, flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 22 }}>
+          {choice('Type it in', <Pencil color={t.ink} />, () => go('/add-food', 'quick'), 0, 94, 0)}
+          {choice('Scan a barcode', <Barcode color={t.ink} />, () => go('/scan'), 28, 0, 0.08)}
+          {choice('Saved and recent foods', <Bookmark color={t.ink} />, () => go('/add-food', 'search'), 0, -94, 0.16)}
+        </View>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: plusBottom, alignItems: 'center' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => hide()} style={({ pressed }) => big(pressed)}>
+            {/* the + turns a quarter-and-a-bit to become an × */}
+            <Animated.View style={{ transform: [{ rotate: spin }] }}><Plus color={t.bg} size={32} /></Animated.View>
+          </Pressable>
+        </View>
       </Modal>
     </View>
   );
