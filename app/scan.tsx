@@ -9,7 +9,7 @@ import { FoodConfirm } from '../src/FoodConfirm';
 import { today, type Food, type Meal } from '../src/logic';
 import { Button, Card, Screen, T, useTheme } from '../src/ui';
 
-type Phase = { kind: 'scanning' } | { kind: 'looking'; code: string } | { kind: 'found'; food: Food } | { kind: 'missing'; code: string } | { kind: 'error' };
+type Phase = { kind: 'scanning' } | { kind: 'looking'; code: string } | { kind: 'found'; food: Food; source: string } | { kind: 'missing'; code: string } | { kind: 'error' };
 
 export default function Scan() {
   const t = useTheme();
@@ -26,11 +26,11 @@ export default function Scan() {
     busy.current = true;
     // Something you've scanned before is instant and works offline.
     const known = state.myFoods.find(f => f.barcode === data);
-    if (known) return setPhase({ kind: 'found', food: known });
+    if (known) return setPhase({ kind: 'found', food: known, source: 'your saved foods' });
     setPhase({ kind: 'looking', code: data });
     try {
-      const food = await lookupBarcode(data);
-      setPhase(food ? { kind: 'found', food } : { kind: 'missing', code: data });
+      const hit = await lookupBarcode(data);
+      setPhase(hit ? { kind: 'found', food: hit.food, source: hit.source } : { kind: 'missing', code: data });
     } catch {
       setPhase({ kind: 'error' });
     }
@@ -78,13 +78,13 @@ export default function Scan() {
             onBack={again}
             onAdd={q => { update(s => addEntry(s, date, meal, phase.food, q, true)); router.back(); }}
           />
-          <T size={13} mute>Product data comes from Open Food Facts and can be wrong. Check it against the label. Scanned foods are saved to your foods.</T>
+          <T size={13} mute>From {phase.source}. Check it against the label, since databases can be wrong. Scanned foods are saved to your foods.</T>
         </>
       )}
       {phase.kind === 'missing' && (
         <Card>
           <T size={17} weight="700">Not in the database yet</T>
-          <T>Barcode {phase.code} wasn't found, or has no calorie info. Add it with Quick add instead.</T>
+          <T>Barcode {phase.code} isn't in USDA or Open Food Facts, or has no calorie info. Add it with Quick add instead.</T>
           <Button kind="accent" title="Quick add" onPress={() => router.replace({ pathname: '/add-food', params: { meal, date } })} />
           <Button kind="ghost" title="Scan again" onPress={again} />
         </Card>

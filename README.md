@@ -6,7 +6,7 @@ Built with Expo (React Native) for iPhone first.
 ## What works in this version
 
 - **Today**: calories left, protein/carbs/fat bars, steps (counted automatically by your iPhone), today's workout, and your weight trend.
-- **Food**: log by meal, search the built-in foods and your own, quick add, and **barcode scanning** (product data from Open Food Facts).
+- **Food**: log by meal, search the built-in foods and your own, quick add, and **barcode scanning**: it checks USDA FoodData Central first (manufacturer label data), then Open Food Facts.
 - **Lifts**: weekly targets that only go up after you hit them. If you beat a target mid-week, it updates to what you did. After 3 weeks stuck on reps, the app suggests adding weight instead. Also has a weekly split by muscle group.
 - **Weight**: weigh-ins, a 7-day rolling average chart, rate per week, and a weekly table with average and raw numbers.
 - **Goals**: macros, step goal, steps per mile, kcal per step, a landmark for your step comparison, lb/kg.
@@ -63,6 +63,16 @@ To stop the app server, click the terminal and press `Ctrl + C`. Next time, you 
 - **Expo Go says the project uses an unsupported SDK**: run `npx expo install expo@latest --fix`, then `npx expo start` again.
 - **"npm is not recognized" / "command not found: npm"**: Node.js isn't installed, or the terminal was open before you installed it. Close the terminal and open a new one.
 - **Steps stay at 0**: in iPhone Settings, go to Privacy & Security > Motion & Fitness and turn on Fitness Tracking and Expo Go. You can also type steps on the Today tab.
+
+## Barcode lookups: using your own USDA key
+
+Out of the box, the app uses USDA's public demo key, which allows about 30 scans an hour. To raise that to 1,000 an hour:
+
+1. Get a free key at https://fdc.nal.usda.gov/api-key-signup
+2. In the softmax folder, create a file named `.env` with one line: `EXPO_PUBLIC_USDA_KEY=paste-your-key-here`
+3. Restart with `npx expo start`
+
+`.env` never gets uploaded to GitHub.
 
 ## For developers
 
