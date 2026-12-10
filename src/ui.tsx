@@ -11,6 +11,20 @@ const dark = { bg: '#111110', card: '#1b1b1a', ink: '#f1f0ec', mute: '#a09f98', 
 export type Theme = typeof light;
 export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
 
+/**
+ * The softmax wordmark, matching the first prototype: Archivo Black, squeezed to about 80% width,
+ * "soft" in ink and "max" in the cobalt / light-blue accent.
+ */
+export function Logo({ size = 26 }: { size?: number }) {
+  const t = useTheme();
+  const base = { fontFamily: 'Archivo_900Black', fontSize: size, letterSpacing: -0.5, color: t.ink };
+  return (
+    <Text accessibilityRole="header" accessibilityLabel="softmax" style={[base, { transform: [{ scaleX: 0.82 }] }]}>
+      soft<Text style={{ color: t.acc }}>max</Text>
+    </Text>
+  );
+}
+
 export const fmt = (n: number) => Math.round(n).toLocaleString();
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
