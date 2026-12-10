@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
-  DAY_NAMES, MEALS, addDays, avgBetween, foodStreak, getDay, parseDate, round1, stepsLine, sundayWeek,
+  MEALS, addDays, avgBetween, foodStreak, getDay, round1, stepsLine,
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
@@ -21,7 +21,8 @@ export default function Home() {
   const stepStatus = usePhoneSteps();
   const g = state.goals;
   const now = today();
-  const [date, setDate] = useState(now);
+  // Home always shows today. Past days live on the Food tab.
+  const date = now;
   const day = getDay(state, date);
   const tot = totals(day);
   const left = g.cal - tot.cal;
@@ -73,21 +74,6 @@ export default function Home() {
           <Pressable accessibilityLabel="Goals and settings" style={circle} onPress={() => router.push('/goals')}>
             <Gear color={t.ink} />
           </Pressable>
-        </View>
-
-        {/* week strip */}
-        <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: 22, padding: 6 }}>
-          {sundayWeek(date).map(d => {
-            const sel = d === date, future = d > now;
-            return (
-              <Pressable key={d} disabled={future} onPress={() => setDate(d)} accessibilityState={{ selected: sel }}
-                style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 16, backgroundColor: sel ? 'rgba(255,255,255,0.12)' : 'transparent', opacity: future ? 0.4 : 1 }}>
-                <T size={15} mute={!sel}>{DAY_NAMES[weekdayIndex(d)][0]}</T>
-                <T size={18} weight="700" style={{ marginTop: 6 }}>{parseDate(d).getDate()}</T>
-                {d === now && !sel ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: t.acc, marginTop: 4 }} /> : null}
-              </Pressable>
-            );
-          })}
         </View>
 
         {/* the number */}
