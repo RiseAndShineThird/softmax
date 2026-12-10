@@ -70,3 +70,9 @@ export const Close = ({ size = 30, color }: P) => (
     <Line x1="15" y1="9" x2="9" y2="15" {...stroke(color)} />
   </Svg>
 );
+export const Bowl = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z" {...stroke(color)} />
+    <Path d="M9 3.5c-.9 1.1.9 2.2 0 3.3M12.5 3.5c-.9 1.1.9 2.2 0 3.3M16 3.5c-.9 1.1.9 2.2 0 3.3" {...stroke(color)} />
+  </Svg>
+);

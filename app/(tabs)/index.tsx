@@ -6,11 +6,11 @@ import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
-  MEALS, addDays, avgBetween, foodStreak, getDay, round1, stepsLine,
+  MEALS, addDays, avgBetween, getDay, round1, stepsLine,
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
-import { ArrowDown, Flame, Gauge, Gear, Info } from '../../src/icons';
+import { ArrowDown, Bowl, Gauge, Gear, Info } from '../../src/icons';
 
 /** Home: tells you where you stand first. The only thing it asks for is the + below. */
 export default function Home() {
@@ -30,7 +30,6 @@ export default function Home() {
   const tot = totals(day);
   const left = g.cal - tot.cal;
   const burned = day.steps * g.kcalPerStep;
-  const streak = foodStreak(state, now);
 
   const wi = weekdayIndex(date);
   const groups = state.schedule[wi] ?? [];
@@ -94,9 +93,9 @@ export default function Home() {
             <T size={16} mute>{left < 0 ? 'Calories over' : 'Calories left'}</T>
           </View>
           <View style={{ width: 82, alignItems: 'center', gap: 6 }}>
-            <Flame color={streak ? t.protein : t.ink} />
-            <T size={20} weight="700">{streak}</T>
-            <T size={13} mute>Streak</T>
+            <Bowl color={t.ink} />
+            <T size={20} weight="700">{fmt(tot.cal)}</T>
+            <T size={13} mute>Eaten cal</T>
           </View>
         </View>
 
