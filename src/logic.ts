@@ -81,6 +81,14 @@ export interface Goals {
   kcalPerStep: number;
   stepsPerMile: number;
   unit: Unit;
+  /** Body goal and profile (optional until first-time setup asks for them) */
+  goal?: 'lose' | 'maintain' | 'gain';
+  /** in the user's unit */
+  goalWeight?: number;
+  /** target change per week, in the user's unit, always positive */
+  rate?: number;
+  /** always stored in inches */
+  height?: number;
 }
 export interface State {
   version: 1;
@@ -249,6 +257,30 @@ export function weeklyRows(pts: Point[]): WeekRow[] {
     return { week, average, raw: ps[ps.length - 1].value, change: prevAvg == null ? null : average - prevAvg };
   });
   return rows.reverse();
+}
+
+// ---------- profile ----------
+/** The last 7 days ending on `end`, oldest first, with each day's steps. */
+export const weekSteps = (s: State, end: string) =>
+  Array.from({ length: 7 }, (_, i) => { const date = addDays(end, i - 6); return { date, steps: getDay(s, date).steps }; });
+
+/** 80 → 6' 8"  (or 203 cm when the app is in kg) */
+export function heightText(inches: number | undefined, unit: Unit): string {
+  if (!(inches && inches > 0)) return 'Not set';
+  if (unit === 'kg') return `${Math.round(inches * 2.54)} cm`;
+  const ft = Math.floor(Math.round(inches) / 12);
+  return `${ft}' ${Math.round(inches) - ft * 12}"`;
+}
+
+/** Latest weigh-in, or null */
+export const latestWeight = (s: State): Point | null => { const p = weightSeries(s); return p.length ? p[p.length - 1] : null; };
+
+/** "9.5 lb to goal" / "At your goal" / null when no goal weight is set */
+export function toGoalText(s: State): string | null {
+  const g = s.goals, w = latestWeight(s);
+  if (!w || !g.goalWeight || g.goal === 'maintain') return null;
+  const left = Math.abs(w.value - g.goalWeight);
+  return left < 0.5 ? 'At your goal' : `${round1(left)} ${g.unit} to goal`;
 }
 
 // ---------- steps ----------

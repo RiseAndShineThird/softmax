@@ -177,3 +177,23 @@ test('exercise library search', () => {
   assert.ok(searchExercises('lat').some(e => e.name === 'Lat Pulldown'));
   assert.ok(searchExercises('hamstrings machine').every(e => e.muscle === 'hamstrings'));
 });
+
+import { weekSteps, heightText, latestWeight, toGoalText, blankState as blank2 } from './logic.ts';
+test('profile helpers', () => {
+  const s = blank2();
+  s.days['2026-12-10'] = { log: [], steps: 8000 };
+  const w = weekSteps(s, '2026-12-10');
+  assert.equal(w.length, 7);
+  assert.equal(w[0].date, '2026-12-04');
+  assert.equal(w[6].steps, 8000);
+  assert.equal(heightText(80, 'lb'), `6' 8"`);
+  assert.equal(heightText(80, 'kg'), '203 cm');
+  assert.equal(heightText(undefined, 'lb'), 'Not set');
+  assert.equal(toGoalText(s), null);
+  s.weights = { '2026-12-01': 210, '2026-12-09': 199.5 };
+  assert.equal(latestWeight(s)?.value, 199.5);
+  s.goals.goalWeight = 190;
+  assert.equal(toGoalText(s), '9.5 lb to goal');
+  s.goals.goal = 'maintain';
+  assert.equal(toGoalText(s), null);
+});

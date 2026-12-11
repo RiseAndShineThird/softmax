@@ -1,125 +1,118 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 import { useStore } from '../../src/store';
+import { usePhoneSteps } from '../../src/steps';
 import { WeightChart } from '../../src/WeightChart';
-import type { Goals as G } from '../../src/logic';
-import { addDays, avgBetween, parseDate, round1, today, weeklyRate, weeklyRows, weightSeries } from '../../src/logic';
-import { Button, Card, Chip, Field, Row, Screen, Spread, T, toNum, useTheme } from '../../src/ui';
+import { StepsChart } from '../../src/StepsChart';
+import { getDay, heightText, latestWeight, round1, toGoalText, today, weekSteps, weeklyRate, weightSeries } from '../../src/logic';
+import { Bread, Chevron, Drop, Drumstick, Flag, Flame, Pencil, Ruler, Scale, Shoe, Target, Trend } from '../../src/icons';
+import { Screen, T, fmt, useTheme } from '../../src/ui';
 
-const signed = (n: number | null) => (n == null ? '–' : `${n > 0 ? '+' : ''}${round1(n)}`);
+const GOAL_NAMES = { lose: 'Lose weight', maintain: 'Stay the same', gain: 'Gain weight' } as const;
 
-const NUMS: [keyof G, string][] = [
-  ['cal', 'Calories'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'],
-  ['steps', 'Step goal'], ['kcalPerStep', 'Kcal per step'], ['stepsPerMile', 'Steps per mile'],
-];
-
-/** Profile: your weight on top, scroll down for your goals and settings. */
+/**
+ * Profile: your body on top (weight trend, this week's steps), your goals below.
+ * Tapping any number opens a small screen to change just that one thing.
+ */
 export default function Profile() {
   const t = useTheme();
-  const { state, update, reset } = useStore();
-  const u = state.goals.unit;
+  const { state } = useStore();
+  usePhoneSteps();
+  const g = state.goals;
+  const u = g.unit;
   const d = today();
   const pts = weightSeries(state);
-  const avg = avgBetween(pts, addDays(d, -6), d);
-  const rows = weeklyRows(pts).slice(0, 12);
+  const now = latestWeight(state);
+  const rate = weeklyRate(pts, d);
+  const toGoal = toGoalText(state);
+  const steps = getDay(state, d).steps;
 
-  const [value, setValue] = useState('');
-  const [date, setDate] = useState(d);
-  const save = () => {
-    const v = toNum(value);
-    if (!(v > 0)) return Alert.alert('Enter your weight.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Alert.alert('Use a date like 2026-12-09.');
-    update(s => ({ ...s, weights: { ...s.weights, [date]: round1(v) } }));
-    setValue('');
-  };
+  const card = { backgroundColor: t.card, borderRadius: 24, borderWidth: 1, borderColor: t.line, padding: 18 };
+  const edit = (key: string) => router.push({ pathname: '/edit-goal', params: { key } } as Href);
 
-  const [form, setForm] = useState<Record<string, string>>({});
-  useEffect(() => {
-    setForm(Object.fromEntries(Object.entries(state.goals).map(([k, v]) => [k, String(v)])));
-  }, [state.goals]);
-
-  const saveGoals = () => {
-    const next = { ...state.goals, unit: form.unit === 'kg' ? 'kg' : 'lb' } as G;
-    for (const [k] of NUMS) {
-      const v = toNum(form[k] ?? '');
-      if (!(v > 0)) return Alert.alert('Check your goals', 'Every number needs to be more than 0.');
-      (next as any)[k] = v;
-    }
-    update(s => ({ ...s, goals: next }));
-    Alert.alert('Goals saved');
-  };
-
-  const clearAll = () =>
-    Alert.alert('Erase everything?', 'This deletes all food, lifts, weigh-ins and goals on this phone.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Erase', style: 'destructive', onPress: reset },
-    ]);
-
-  const field = (k: keyof G, label: string) => (
-    <Field key={k} label={label} value={form[k] ?? ''} onChangeText={v => setForm(f => ({ ...f, [k]: v }))} keyboardType="decimal-pad" />
+  const macro = (key: string, value: number, label: string, icon: React.ReactNode) => (
+    <Pressable key={key} onPress={() => edit(key)} accessibilityLabel={`Change ${label} goal`}
+      style={({ pressed }) => ({ ...card, flex: 1, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+      {icon}
+      <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: t.line }} />
+      <View style={{ flex: 1 }}>
+        <T size={20} weight="800">{fmt(value)}</T>
+        <T size={13} mute>{label}</T>
+      </View>
+      <View style={{ position: 'absolute', top: 10, right: 10 }}><Pencil size={15} color={t.mute} /></View>
+    </Pressable>
   );
 
+  const row = (key: string, icon: React.ReactNode, label: string, value: string, onPress = () => edit(key)) => (
+    <Pressable key={key} onPress={onPress} accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 15, borderTopWidth: key === 'weight' ? 0 : 1, borderTopColor: t.line, opacity: pressed ? 0.6 : 1 })}>
+      {icon}
+      <T weight="700" style={{ flex: 1 }}>{label}</T>
+      <T mute={value === 'Not set'}>{value}</T>
+    </Pressable>
+  );
+
+  const goal = g.goal ?? 'lose';
   return (
     <Screen>
-      <Card>
-        <Row gap={24}>
-          <View><T size={13} mute>7-day avg ({u})</T><T size={30} weight="900">{avg != null ? round1(avg) : '–'}</T></View>
-          <View><T size={13} mute>Rate per week</T><T size={30} weight="900">{signed(weeklyRate(pts, d))}</T></View>
-          <View><T size={13} mute>Weigh-ins</T><T size={30} weight="900">{pts.length}</T></View>
-        </Row>
+      {/* ---- weight ---- */}
+      <View style={{ ...card, gap: 14 }}>
+        <Pressable onPress={() => router.push('/weight-history' as Href)} accessibilityLabel="Weight history"
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View>
+            <T size={30} weight="900">{now ? `${round1(now.value)} ${u}` : `– ${u}`}</T>
+            <T size={14} mute>
+              {rate != null ? <T size={14} weight="700" color={rate > 0 ? t.protein : t.carbs}>{rate > 0 ? '+' : ''}{round1(rate)} {u} this week</T> : 'Your weight'}
+              {toGoal ? `  ·  ${toGoal}` : ''}
+            </T>
+          </View>
+          <Chevron color={t.mute} />
+        </Pressable>
         <WeightChart points={pts} end={d} />
-        <T size={13} mute><T size={13} color={t.acc}>━</T> 7-day rolling average   ● daily weigh-ins</T>
-      </Card>
+        <Pressable onPress={() => router.push('/weigh-in')} accessibilityRole="button"
+          style={({ pressed }) => ({ borderWidth: 1, borderColor: t.line, borderRadius: 999, paddingVertical: 15, alignItems: 'center', backgroundColor: pressed ? t.line : 'transparent' })}>
+          <T size={17} weight="800">Update today's weight</T>
+        </Pressable>
+      </View>
 
-      <Card>
-        <T size={17} weight="700">Log a weigh-in</T>
-        <Row style={{ flexWrap: 'nowrap' }}>
-          <Field value={value} onChangeText={setValue} keyboardType="decimal-pad" placeholder={`Weight (${u})`} accessibilityLabel="Weight" />
-          <Field value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" accessibilityLabel="Date" autoCapitalize="none" />
-          <Button title="Save" onPress={save} />
-        </Row>
-      </Card>
+      {/* ---- steps ---- */}
+      <View style={{ ...card, gap: 20 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Shoe color={t.ink} />
+            <View style={{ width: 1, height: 32, backgroundColor: t.line }} />
+            <View><T size={20} weight="800">{fmt(steps)}</T><T size={13} mute>Steps today</T></View>
+          </View>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Flame color={t.protein} />
+            <View style={{ width: 1, height: 32, backgroundColor: t.line }} />
+            <View><T size={20} weight="800">{fmt(steps * g.kcalPerStep)}</T><T size={13} mute>Calories burned</T></View>
+          </View>
+        </View>
+        <StepsChart days={weekSteps(state, d)} goal={g.steps} today={d} />
+      </View>
 
-      <Card>
-        <T size={17} weight="700">By week</T>
-        <Row style={{ borderBottomWidth: 1, borderBottomColor: t.line, paddingBottom: 6 }}>
-          {['Week of', 'Average', 'Raw', 'Change'].map((h, i) => <T key={h} size={13} mute style={{ flex: 1, textAlign: i ? 'right' : 'left' }}>{h}</T>)}
-        </Row>
-        {rows.length === 0 ? <T mute>No weigh-ins yet.</T> : rows.map(r => (
-          <Spread key={r.week}>
-            <T style={{ flex: 1 }}>{parseDate(r.week).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</T>
-            <T style={{ flex: 1, textAlign: 'right' }}>{round1(r.average)}</T>
-            <T style={{ flex: 1, textAlign: 'right' }}>{r.raw}</T>
-            <T style={{ flex: 1, textAlign: 'right' }}>{signed(r.change)}</T>
-          </Spread>
-        ))}
-        <T size={13} mute>Raw is your last weigh-in of that week.</T>
-      </Card>
+      {/* ---- goals ---- */}
+      <T size={24} weight="900" style={{ marginTop: 14 }}>Daily goals</T>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {macro('cal', g.cal, 'Calories', <Flame color={t.ink} />)}
+        {macro('protein', g.protein, 'Protein (g)', <Drumstick color={t.protein} />)}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {macro('carbs', g.carbs, 'Carbs (g)', <Bread color={t.carbs} />)}
+        {macro('fat', g.fat, 'Fat (g)', <Drop color={t.fat} />)}
+      </View>
 
-      <T size={26} weight="900" style={{ marginTop: 8 }}>Goals</T>
-      <Card>
-        <T size={17} weight="700">Nutrition</T>
-        <Row style={{ flexWrap: 'nowrap' }}>{field('cal', 'Calories')}{field('protein', 'Protein (g)')}</Row>
-        <Row style={{ flexWrap: 'nowrap' }}>{field('carbs', 'Carbs (g)')}{field('fat', 'Fat (g)')}</Row>
-      </Card>
-      <Card>
-        <T size={17} weight="700">Steps</T>
-        <Row style={{ flexWrap: 'nowrap' }}>{field('steps', 'Step goal')}{field('kcalPerStep', 'Kcal per step')}</Row>
-        {field('stepsPerMile', 'Steps per mile')}
-      </Card>
-      <Card>
-        <T size={17} weight="700">Weight unit</T>
-        <Row>
-          <Chip label="lb" on={form.unit !== 'kg'} onPress={() => setForm(f => ({ ...f, unit: 'lb' }))} />
-          <Chip label="kg" on={form.unit === 'kg'} onPress={() => setForm(f => ({ ...f, unit: 'kg' }))} />
-        </Row>
-      </Card>
-      <Button kind="accent" title="Save goals" onPress={saveGoals} />
-      <Card>
-        <T size={17} weight="700">Your data</T>
-        <T size={13} mute>Everything is saved on this phone. Built-in food values are typical estimates, and scanned products come from Open Food Facts, a free database anyone can edit.</T>
-        <Button kind="ghost" title="Erase all data" onPress={clearAll} />
-      </Card>
+      <T size={24} weight="900" style={{ marginTop: 14 }}>Your body</T>
+      <View style={{ ...card, paddingVertical: 4 }}>
+        {row('weight', <Scale color={t.mute} />, 'Weight', now ? `${round1(now.value)} ${u}` : 'Not set', () => router.push('/weigh-in'))}
+        {row('goal', <Target color={t.mute} />, 'Goal', GOAL_NAMES[goal])}
+        {goal !== 'maintain' && row('goalWeight', <Flag color={t.mute} />, 'Goal weight', g.goalWeight ? `${round1(g.goalWeight)} ${u}` : 'Not set')}
+        {goal !== 'maintain' && row('rate', <Trend color={t.mute} />, 'Change per week', g.rate ? `${round1(g.rate)} ${u}` : 'Not set')}
+        {row('height', <Ruler color={t.mute} />, 'Height', heightText(g.height, u))}
+        {row('steps', <Shoe size={24} color={t.mute} />, 'Step goal', fmt(g.steps))}
+      </View>
     </Screen>
   );
 }

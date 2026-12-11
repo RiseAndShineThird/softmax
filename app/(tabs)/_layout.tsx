@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
-import { Barcode, Bookmark, Pencil, Plus } from '../../src/icons';
+import { Barcode, Bookmark, Gear, Pencil, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
 // Simple text glyphs keep the app free of icon packages for now.
@@ -133,7 +133,15 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false, tabBarIcon: icon('◉') }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('◎') }} />
+      <Tabs.Screen name="profile" options={{
+        title: 'Profile', tabBarIcon: icon('◎'),
+        headerRight: () => (
+          <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}
+            style={{ marginRight: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Gear color={t.ink} />
+          </Pressable>
+        ),
+      }} />
       {/* Food now lives on Home. Its old screen stays (hidden) for browsing past days, which will move into settings later. */}
       <Tabs.Screen name="food" options={{ title: 'Food log', href: null }} />
     </Tabs>

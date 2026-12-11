@@ -76,3 +76,64 @@ export const Bowl = ({ size = 28, color }: P) => (
     <Path d="M9 3.5c-.9 1.1.9 2.2 0 3.3M12.5 3.5c-.9 1.1.9 2.2 0 3.3M16 3.5c-.9 1.1.9 2.2 0 3.3" {...stroke(color)} />
   </Svg>
 );
+
+// ---- Profile tab ----
+export const Chevron = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M9 5l7 7-7 7" {...stroke(color)} strokeWidth={2} /></Svg>
+);
+export const Shoe = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3 16.5V9.5c0-.8.9-1.2 1.5-.7l1.2 1c1.2 1 3 .8 3.9-.4l.6-.8 2.3 2.2c.7.7 1.6 1.1 2.6 1.3l3.3.6A2.6 2.6 0 0 1 21 15.3v1.2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" {...stroke(color)} />
+    <Line x1="3" y1="14.5" x2="21" y2="14.5" {...stroke(color)} />
+  </Svg>
+);
+export const Drumstick = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M14.5 3.5a6 6 0 0 1 0 12c-1.3 0-2.5-.4-3.4-1.1l-2.6 2.6a2.2 2.2 0 1 1-2.9 2.9 2.2 2.2 0 1 1-1.6-3.8 2.2 2.2 0 0 1 3.4-.9l2.6-2.6A6 6 0 0 1 14.5 3.5z" {...stroke(color)} />
+    <Path d="M13 7.5a3.5 3.5 0 0 1 4 2" {...stroke(color)} />
+  </Svg>
+);
+export const Bread = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M5.5 19.5c-2-2-1.5-6 2.5-10s9-6 11-4-.5 7-4.5 11-7 5-9 3z" {...stroke(color)} />
+    <Path d="M10 9.5l2 2M13 7l2 2M7.5 12.5l2 2" {...stroke(color)} />
+  </Svg>
+);
+export const Drop = ({ size = 28, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M12 3.5c3 3.6 6 7 6 10.5a6 6 0 0 1-12 0c0-3.5 3-6.9 6-10.5z" {...stroke(color)} />
+    <Path d="M9.5 15a2.6 2.6 0 0 0 2.5 2.5" {...stroke(color)} />
+  </Svg>
+);
+export const Scale = ({ size = 24, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" {...stroke(color)} />
+    <Path d="M8 10a4 4 0 0 1 8 0z" {...stroke(color)} />
+    <Line x1="12" y1="10" x2="13.3" y2="7.8" {...stroke(color)} />
+  </Svg>
+);
+export const Target = ({ size = 24, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx="12" cy="12" r="8.5" {...stroke(color)} />
+    <Circle cx="12" cy="12" r="4.5" {...stroke(color)} />
+    <Circle cx="12" cy="12" r="0.8" fill={color} stroke={color} />
+  </Svg>
+);
+export const Flag = ({ size = 24, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Line x1="5.5" y1="21" x2="5.5" y2="3.5" {...stroke(color)} />
+    <Path d="M5.5 4h12l-2.5 4 2.5 4h-12" {...stroke(color)} />
+  </Svg>
+);
+export const Trend = ({ size = 24, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3.5 7.5l6 6 3.5-3.5 7.5 7.5" {...stroke(color)} />
+    <Path d="M15 17.5h5.5V12" {...stroke(color)} />
+  </Svg>
+);
+export const Ruler = ({ size = 24, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M3 15.5L15.5 3l5.5 5.5L8.5 21z" {...stroke(color)} />
+    <Path d="M7 11.5l2 2M10 8.5l1.5 1.5M13 5.5l2 2" {...stroke(color)} />
+  </Svg>
+);

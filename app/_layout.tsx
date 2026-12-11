@@ -33,6 +33,9 @@ function Nav() {
       <Stack.Screen name="entry" options={{ ...modal, title: 'Edit entry' }} />
       <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: t.bg } }} />
       <Stack.Screen name="weigh-in" options={{ ...modal, title: 'Log weigh-in' }} />
+      <Stack.Screen name="edit-goal" options={{ ...modal, title: 'Goal' }} />
+      <Stack.Screen name="settings" options={{ ...modal, title: 'Settings' }} />
+      <Stack.Screen name="weight-history" options={{ ...modal, title: 'Weight history' }} />
       <Stack.Screen name="exercise-pick" options={{ ...modal, title: 'Add exercise' }} />
       <Stack.Screen name="workout" options={{ ...modal, title: 'Workout' }} />
       <Stack.Screen name="lift" options={{ ...modal, title: 'Lift' }} />
