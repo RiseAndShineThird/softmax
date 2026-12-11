@@ -137,3 +137,9 @@ export const Ruler = ({ size = 24, color }: P) => (
     <Path d="M7 11.5l2 2M10 8.5l1.5 1.5M13 5.5l2 2" {...stroke(color)} />
   </Svg>
 );
+export const Person = ({ size = 22, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle cx="12" cy="8.5" r="3.8" {...stroke(color)} />
+    <Path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6" {...stroke(color)} />
+  </Svg>
+);

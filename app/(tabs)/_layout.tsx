@@ -3,11 +3,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
-import { Barcode, Bookmark, Gear, Pencil, Plus } from '../../src/icons';
+import { Barcode, Bookmark, Gear, Pencil, Person, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
-// Simple text glyphs keep the app free of icon packages for now.
-const icon = (glyph: string) => ({ color }: { color: string }) => <Text style={{ color, fontSize: 18, fontWeight: '800' }}>{glyph}</Text>;
 
 /** Which meal you're most likely logging right now. */
 const mealNow = () => {
@@ -115,41 +113,51 @@ function TrackButton() {
   );
 }
 
-const MAIN = [
-  { name: 'index', label: 'Food' },
-  { name: 'lifts', label: 'Lifts' },
-  { name: 'profile', label: 'Profile' },
-];
+/** The round profile button in the top-right corner of Food and Lifts. */
+function ProfileButton({ style }: { style?: object }) {
+  const t = useTheme();
+  const press = useRef(new Animated.Value(1)).current;
+  return (
+    <Animated.View style={[{ transform: [{ scale: press }] }, style]}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8} onPress={() => router.navigate('/profile')}
+        onPressIn={() => Animated.spring(press, { toValue: 0.9, friction: 6, tension: 220, useNativeDriver: true }).start()}
+        onPressOut={() => Animated.spring(press, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start()}
+        style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
+        <Person color={t.ink} />
+      </Pressable>
+    </Animated.View>
+  );
+}
 
 /**
- * The bottom bar shows only the two screens you're NOT on, one each side of the +,
- * always in the order Food, Lifts, Profile. So: on Food you see Lifts | + | Profile.
- * The labels slide up and fade in whenever you switch.
+ * Bottom bar: Food | + | Lifts. Profile isn't down here; it's the round button top right.
+ * The screen you're on is brighter, with a short blue bar above it that springs in.
  */
 function SoftTabBar({ current, go }: { current: string; go: (name: string) => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const here = current === 'food' ? 'index' : current;
-  const [left, right] = MAIN.filter(m => m.name !== here);
-  const anim = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    anim.setValue(0);
-    Animated.spring(anim, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true }).start();
-  }, [here, anim]);
-
-  const tab = (m: { name: string; label: string }) => (
-    <Pressable key={m.name} accessibilityRole="tab" accessibilityLabel={m.label} onPress={() => go(m.name)} style={{ flex: 1, alignItems: 'center', paddingTop: 16 }}>
-      <Animated.View style={{ opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-        <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>{m.label}</Text>
-      </Animated.View>
-    </Pressable>
-  );
+  const tab = (name: string, label: string) => <TabItem key={name} label={label} on={here === name} onPress={() => go(name)} />;
   return (
     <View style={{ flexDirection: 'row', backgroundColor: t.card, borderTopWidth: 1, borderTopColor: t.line, height: 88, paddingBottom: insets.bottom /* 88 tall like before, so the + and the Food screen's arrow line up the same */ }}>
-      {tab(left)}
+      {tab('index', 'Food')}
       <View style={{ width: 96 }}><TrackButton /></View>
-      {tab(right)}
+      {tab('lifts', 'Lifts')}
     </View>
+  );
+}
+
+function TabItem({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const bar = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(bar, { toValue: on ? 1 : 0, friction: 6, tension: 140, useNativeDriver: true }).start();
+  }, [on, bar]);
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center' }}>
+      <Animated.View style={{ width: 44, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: t.acc, transform: [{ scaleX: bar }] }} />
+      <Text style={{ color: on ? t.ink : t.mute, fontWeight: '700', fontSize: 15, marginTop: 15 }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -166,11 +174,11 @@ export default function TabsLayout() {
       }}
       tabBar={({ state, navigation }) => <SoftTabBar current={state.routes[state.index].name} go={name => navigation.navigate(name)} />}
     >
-      <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false, tabBarIcon: icon('◉') }} />
-      <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
+      <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false }} />
+      <Tabs.Screen name="lifts" options={{ title: 'Lifts', headerRight: () => <ProfileButton style={{ marginRight: 16 }} /> }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="profile" options={{
-        title: 'Profile', tabBarIcon: icon('◎'),
+        title: 'Profile',
         headerRight: () => (
           <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}
             style={{ marginRight: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>

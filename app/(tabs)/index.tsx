@@ -10,7 +10,7 @@ import {
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
-import { ArrowDown, Bowl, Gauge, Gear, Info } from '../../src/icons';
+import { ArrowDown, Bowl, Gauge, Gear, Info, Person } from '../../src/icons';
 
 /** Home: tells you where you stand first. The only thing it asks for is the + below. */
 export default function Home() {
@@ -78,7 +78,7 @@ export default function Home() {
           </Pressable>
           <Logo size={46} />
           <Pressable accessibilityLabel="Profile" style={circle} onPress={() => router.navigate('/profile')}>
-            <Gear color={t.ink} />
+            <Person color={t.ink} />
           </Pressable>
         </View>
 
