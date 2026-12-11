@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
-  MEALS, addDays, avgBetween, getDay, round1, stepsLine,
+  MEALS, addDays, avgBetween, getDay, groupsForDay, isRestDay, round1, stepsLine,
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
@@ -32,8 +32,10 @@ export default function Home() {
   const burned = day.steps * g.kcalPerStep;
 
   const wi = weekdayIndex(date);
-  const groups = state.schedule[wi] ?? [];
-  const lifts = Object.values(state.lifts).filter(l => groups.includes(l.group));
+  const dayPlan = state.schedule[wi] ?? [];
+  const groups = isRestDay(dayPlan) ? [] : dayPlan;
+  const trained = groupsForDay(dayPlan);
+  const lifts = Object.values(state.lifts).filter(l => trained.includes(l.group));
   const pts = weightSeries(state);
   const avg = avgBetween(pts, addDays(now, -6), now);
   const rate = weeklyRate(pts, now);

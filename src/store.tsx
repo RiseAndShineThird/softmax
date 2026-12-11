@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { blankState, rollLift, today, type State } from './logic';
+import { blankState, migrateGroup, rollLift, today, type State } from './logic';
 
 const KEY = 'softmax-state-v1';
 
@@ -31,6 +31,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       .then(raw => {
         if (raw) {
           const saved = JSON.parse(raw) as State;
+          // "core" became "accessory".
+          saved.schedule = (saved.schedule ?? []).map(d => d.map(migrateGroup)) as State['schedule'];
+          for (const id of Object.keys(saved.lifts ?? {})) saved.lifts[id].group = migrateGroup(saved.lifts[id].group) as State['lifts'][string]['group'];
           // Fill in any settings added in later versions of the app.
           setState(rollAll({ ...blankState(), ...saved, goals: { ...blankState().goals, ...saved.goals } }));
         }

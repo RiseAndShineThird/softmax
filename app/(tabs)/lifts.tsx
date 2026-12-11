@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { LiftCard } from '../../src/LiftCard';
-import { DAY_NAMES, GROUPS, type Group } from '../../src/logic';
+import { DAY_NAMES, DAY_OPTIONS, isRestDay, toggleDayOption, type DayOption } from '../../src/logic';
 import { Button, Card, Empty, Row, Screen, Spread, T, useTheme } from '../../src/ui';
 
 export default function Lifts() {
@@ -12,10 +12,10 @@ export default function Lifts() {
   const [openDay, setOpenDay] = useState<number | null>(null);
   const lifts = Object.values(state.lifts);
 
-  const toggle = (day: number, g: Group) =>
+  const toggle = (day: number, o: DayOption) =>
     update(s => {
       const schedule = s.schedule.map(x => [...x]);
-      schedule[day] = schedule[day].includes(g) ? schedule[day].filter(x => x !== g) : [...schedule[day], g];
+      schedule[day] = toggleDayOption(schedule[day] ?? [], o);
       return { ...s, schedule };
     });
 
@@ -38,12 +38,12 @@ export default function Lifts() {
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenDay(open ? null : i)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
                 <T weight="700" style={{ width: 44 }}>{name}</T>
-                <T mute={!groups.length} style={{ flex: 1, textTransform: 'capitalize' }}>{groups.length ? groups.join(' · ') : 'Rest'}</T>
+                <T mute={isRestDay(groups)} style={{ flex: 1, textTransform: 'capitalize' }}>{isRestDay(groups) ? 'Rest' : groups.join(' · ')}</T>
                 <T mute style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</T>
               </Pressable>
               {open && (
                 <Row gap={8} style={{ paddingLeft: 56, paddingBottom: 14 }}>
-                  {GROUPS.map(g => {
+                  {DAY_OPTIONS.map(g => {
                     const on = groups.includes(g);
                     return (
                       <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggle(i, g)}

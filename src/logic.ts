@@ -3,8 +3,35 @@
 export type Unit = 'lb' | 'kg';
 export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks';
 export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
-export const GROUPS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core'] as const;
+/** What a single lift works. */
+export const GROUPS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'accessory'] as const;
 export type Group = (typeof GROUPS)[number];
+/** What a day of the split can be: a lift group, a broader day type, or rest. */
+export const DAY_OPTIONS = [...GROUPS, 'upper', 'lower', 'full body', 'rest'] as const;
+export type DayOption = (typeof DAY_OPTIONS)[number];
+const EXPANDS: Partial<Record<DayOption, Group[]>> = {
+  upper: ['chest', 'back', 'shoulders', 'arms'],
+  lower: ['legs'],
+  'full body': ['chest', 'back', 'shoulders', 'arms', 'legs'],
+};
+/** Lift groups trained on a day: "upper" means chest, back, shoulders and arms, and so on. */
+export function groupsForDay(day: DayOption[]): Group[] {
+  const out = new Set<Group>();
+  for (const o of day) {
+    if (o === 'rest') continue;
+    for (const g of EXPANDS[o] ?? [o as Group]) out.add(g);
+  }
+  return [...out];
+}
+/** Pick or unpick an option for a day. Rest is on its own: choosing it clears the rest, and choosing anything else clears rest. */
+export function toggleDayOption(day: DayOption[], o: DayOption): DayOption[] {
+  if (day.includes(o)) return day.filter(x => x !== o);
+  if (o === 'rest') return ['rest'];
+  return [...day.filter(x => x !== 'rest'), o];
+}
+export const isRestDay = (day: DayOption[]) => day.length === 0 || day.includes('rest');
+/** Older saves used "core"; it is now "accessory". */
+export const migrateGroup = (g: string) => (g === 'core' ? 'accessory' : g);
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** A food as it appears in a list: values are for ONE serving. */
@@ -65,7 +92,7 @@ export interface State {
   version: 1;
   goals: Goals;
   /** index 0 = Monday */
-  schedule: Group[][];
+  schedule: DayOption[][];
   myFoods: Food[];
   days: Record<string, Day>;
   lifts: Record<string, Lift>;

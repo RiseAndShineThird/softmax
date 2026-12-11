@@ -121,3 +121,16 @@ test('week strip runs Sunday to Saturday', () => {
   assert.equal(w[0], '2026-12-06');
   assert.equal(w[6], '2026-12-12');
 });
+
+import { groupsForDay, toggleDayOption, isRestDay, migrateGroup } from './logic.ts';
+test('split day options', () => {
+  assert.deepEqual(groupsForDay(['upper']), ['chest', 'back', 'shoulders', 'arms']);
+  assert.deepEqual(groupsForDay(['lower', 'accessory']), ['legs', 'accessory']);
+  assert.equal(groupsForDay(['full body']).length, 5);
+  assert.deepEqual(groupsForDay(['rest']), []);
+  assert.deepEqual(toggleDayOption(['chest', 'back'], 'rest'), ['rest']);
+  assert.deepEqual(toggleDayOption(['rest'], 'legs'), ['legs']);
+  assert.deepEqual(toggleDayOption(['legs'], 'legs'), []);
+  assert.equal(isRestDay([]), true);
+  assert.equal(migrateGroup('core'), 'accessory');
+});
