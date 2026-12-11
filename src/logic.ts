@@ -350,31 +350,14 @@ export function removeWorkout(s: State, id: string): State {
   return { ...s, workouts, schedule: s.schedule.map(x => (x === id ? null : x)) };
 }
 
-const titleCase = (t: string) => t.replace(/\b\w/g, c => c.toUpperCase());
 /**
- * Older saves planned days by muscle group (["chest","shoulders"]) and tagged each lift with a group.
- * Turn each distinct day plan into a workout holding the matching lifts, so nothing set up is lost.
+ * Older saves planned days by muscle group (["chest","shoulders"]). Those labels had no exercises behind them,
+ * so they are dropped rather than turned into workouts: people build their own.
  */
 export function migrateSplit(saved: any): Pick<State, 'workouts' | 'schedule'> {
-  if (saved.workouts && Array.isArray(saved.schedule) && !saved.schedule.some((d: unknown) => Array.isArray(d))) {
-    return { workouts: saved.workouts, schedule: saved.schedule };
-  }
-  const expand: Record<string, string[]> = { upper: ['chest', 'back', 'shoulders', 'arms'], lower: ['legs'], 'full body': ['chest', 'back', 'shoulders', 'arms', 'legs'], core: ['accessory', 'core'] };
-  const lifts: Lift[] = Object.values(saved.lifts ?? {});
-  const workouts: Record<string, Workout> = {};
-  const byPlan: Record<string, string> = {};
-  const schedule = Array.from({ length: 7 }, (_, i) => {
-    const plan: string[] = ((saved.schedule ?? [])[i] ?? []).filter((g: string) => g !== 'rest');
-    if (!plan.length) return null;
-    const key = plan.join('+');
-    if (!byPlan[key]) {
-      const groups = new Set(plan.flatMap(g => expand[g] ?? [g]));
-      const w: Workout = { id: newId(), name: titleCase(plan.join(' & ')), liftIds: lifts.filter(l => l.group && groups.has(l.group)).map(l => l.id) };
-      workouts[w.id] = w;
-      byPlan[key] = w.id;
-    }
-    return byPlan[key];
-  });
+  const workouts = saved.workouts ?? {};
+  const old = Array.isArray(saved.schedule) && saved.schedule.some((d: unknown) => Array.isArray(d));
+  const schedule = old || !Array.isArray(saved.schedule) ? [null, null, null, null, null, null, null] : saved.schedule;
   return { workouts, schedule };
 }
 

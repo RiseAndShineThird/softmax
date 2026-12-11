@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
-import { Tabs, router } from 'expo-router';
+import { Tabs, router, usePathname } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
 import { Barcode, Bookmark, Pencil, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
@@ -15,6 +15,17 @@ const mealNow = () => {
 };
 
 /**
+ * One + button, a different job on each tab:
+ * Food: track food (fans out three choices) · Lifts: new workout · Weight: log a weigh-in · Goals: track food.
+ */
+const plusLabel = (path: string) => (path.startsWith('/lifts') ? 'New workout' : path.startsWith('/weight') ? 'Log weigh-in' : 'Track food');
+function plusAction(path: string, trackFood: () => void) {
+  if (path.startsWith('/lifts')) router.push('/workout');
+  else if (path.startsWith('/weight')) router.push('/weigh-in');
+  else trackFood();
+}
+
+/**
  * The big round + in the middle of the tab bar. Tapping it dims the screen and fans out three choices:
  * type it in (left), scan a barcode (middle), or pick from saved and recent foods (right).
  * The choices spring up out of the + while the + turns into an ×; closing plays it backwards.
@@ -22,6 +33,7 @@ const mealNow = () => {
  */
 function TrackButton() {
   const t = useTheme();
+  const path = usePathname();
   const [open, setOpen] = useState(false);
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -71,7 +83,7 @@ function TrackButton() {
   const spin = anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Track food" onPress={show} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={plusLabel(path)} onPress={() => plusAction(path, show)} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
         <Plus color={t.bg} size={32} />
       </Pressable>
 

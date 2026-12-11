@@ -3,7 +3,8 @@ import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { liftsOf, minutesOf, parseDate, startSession, suggestedWorkout, today, type Workout } from '../../src/logic';
-import { Button, Card, Empty, Screen, Spread, T, useTheme } from '../../src/ui';
+import { Button, Card, Screen, Spread, T, useTheme } from '../../src/ui';
+import { ArrowDown } from '../../src/icons';
 
 /**
  * Lifts, Strong-style: pick one of your workouts and start it.
@@ -37,6 +38,17 @@ export default function Lifts() {
     </View>
   );
 
+  // No workouts yet: one prompt, with the arrow pointing at the + (which makes a workout on this tab).
+  if (workouts.length === 0 && !state.active) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 30, gap: 6 }}>
+        <T size={30} weight="800" style={{ textAlign: 'center' }}>Add Your First Workout!</T>
+        <T mute style={{ textAlign: 'center', maxWidth: 300 }}>Build a workout like "Push day" from the exercises you do, then start it at the gym and tick off your sets.</T>
+        <View style={{ marginTop: 24 }}><ArrowDown color={t.mute} size={90} /></View>
+      </View>
+    );
+  }
+
   return (
     <Screen>
       {/* a workout already going */}
@@ -60,14 +72,11 @@ export default function Lifts() {
         </Card>
       )}
 
-      <Spread>
-        <T size={17} weight="700">Your workouts</T>
-        <Button kind="ghost" title="+ New" onPress={() => router.push('/workout')} />
-      </Spread>
-      {workouts.length === 0 ? (
-        <Empty>Make a workout like "Push day" with the exercises you do on it. Then start it at the gym and tick off your sets.</Empty>
-      ) : (
-        <Card style={{ paddingVertical: 4 }}>{workouts.map(row)}</Card>
+      {workouts.length > 0 && (
+        <>
+          <T size={17} weight="700">Your workouts</T>
+          <Card style={{ paddingVertical: 4 }}>{workouts.map(row)}</Card>
+        </>
       )}
 
       {recent.length > 0 && (

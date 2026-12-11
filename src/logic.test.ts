@@ -123,20 +123,10 @@ test('week strip runs Sunday to Saturday', () => {
 });
 
 import { migrateSplit, workoutOn, liftsOf, removeLift, removeWorkout } from './logic.ts';
-test('old muscle-group split becomes workouts', () => {
-  const b = newLift({ name: 'Bench', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
-  const sq = newLift({ name: 'Squat', mode: 'reps', weight: 185, reps: 5, increment: 1 }, MON);
-  const old = { lifts: { [b.id]: { ...b, group: 'chest' }, [sq.id]: { ...sq, group: 'legs' } },
-    schedule: [['chest', 'shoulders'], ['legs'], [], ['chest', 'shoulders'], ['rest'], ['upper'], []] };
-  const m = migrateSplit(old);
-  const ws = Object.values(m.workouts);
-  assert.equal(ws.length, 3); // chest & shoulders, legs, upper
-  assert.equal(m.schedule[0], m.schedule[3]);
-  assert.equal(m.schedule[2], null);
-  assert.equal(m.schedule[4], null);
-  assert.equal(m.workouts[m.schedule[0]!].name, 'Chest & Shoulders');
-  assert.deepEqual(m.workouts[m.schedule[0]!].liftIds, [b.id]);
-  assert.deepEqual(m.workouts[m.schedule[5]!].liftIds, [b.id]);
+test('old muscle-group split is dropped, not turned into workouts', () => {
+  const m = migrateSplit({ lifts: {}, schedule: [['chest', 'shoulders'], ['legs'], [], [], [], [], []] });
+  assert.deepEqual(m.workouts, {});
+  assert.deepEqual(m.schedule, [null, null, null, null, null, null, null]);
 });
 test('workouts on days, and deleting', () => {
   let s = blankState();
