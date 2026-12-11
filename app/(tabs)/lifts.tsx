@@ -53,7 +53,9 @@ export default function Lifts() {
           <T size={13} mute>Today, like last {parseDate(d).toLocaleDateString(undefined, { weekday: 'long' })}</T>
           <Spread>
             <T size={24} weight="800" style={{ flex: 1 }}>{suggested.name}</T>
-            <Button kind="accent" title="Start" onPress={() => start(suggested)} />
+            {state.sessions.some(x => x.date === d && x.workoutId === suggested.id)
+              ? <T weight="700" color={t.ok}>Done today ✓</T>
+              : <Button kind="accent" title="Start" onPress={() => start(suggested)} />}
           </Spread>
         </Card>
       )}
