@@ -33,6 +33,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const saved = JSON.parse(raw) as State;
           // Older saves planned days by muscle group; turn those into workouts.
           Object.assign(saved, migrateSplit(saved));
+          saved.sessions = saved.sessions ?? [];
+          saved.active = saved.active ?? null;
           // Fill in any settings added in later versions of the app.
           setState(rollAll({ ...blankState(), ...saved, goals: { ...blankState().goals, ...saved.goals } }));
         }

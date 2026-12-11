@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
-  MEALS, addDays, avgBetween, getDay, liftsOf, round1, stepsLine, workoutOn,
+  MEALS, addDays, avgBetween, getDay, liftsOf, round1, stepsLine, suggestedWorkout,
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
@@ -32,7 +32,8 @@ export default function Home() {
   const burned = day.steps * g.kcalPerStep;
 
   const wi = weekdayIndex(date);
-  const workout = workoutOn(state, date);
+  // Today's workout: the one in progress, or the one habit suggests (same weekday as before).
+  const workout = state.active ? state.workouts[state.active.workoutId] ?? null : suggestedWorkout(state, date);
   const lifts = liftsOf(state, workout);
   const pts = weightSeries(state);
   const avg = avgBetween(pts, addDays(now, -6), now);
@@ -167,14 +168,14 @@ export default function Home() {
         <Pressable onPress={() => router.navigate('/lifts')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <T size={17} weight="700">Workout</T>
-            <T mute>{workout ? workout.name : 'Rest day'}</T>
+            <T mute>{workout ? workout.name : 'Pick one on Lifts'}</T>
           </View>
           {lifts.length ? lifts.map(l => (
             <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <T>{l.name}</T>
               <T weight="700" color={l.hitThisWeek ? t.ok : t.ink}>{l.hitThisWeek ? 'Hit ✓' : targetText(l, g.unit)}</T>
             </View>
-          )) : <T size={14} mute>{workout ? `No exercises in ${workout.name} yet.` : 'Recover well.'}</T>}
+          )) : <T size={14} mute>{workout ? `No exercises in ${workout.name} yet.` : 'Start any of your workouts from the Lifts tab.'}</T>}
         </Pressable>
 
         <Pressable onPress={() => router.navigate('/weight')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

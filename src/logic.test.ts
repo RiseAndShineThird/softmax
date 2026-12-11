@@ -152,3 +152,29 @@ test('workouts on days, and deleting', () => {
   s = removeWorkout(s, 'w1');
   assert.equal(s.schedule[0], null);
 });
+
+import { startSession, finishSession, suggestedWorkout, previousSets } from './logic.ts';
+test('a live workout: target prefill, previous, progression, history, suggestion', () => {
+  let s = blankState();
+  const b = newLift({ name: 'Bench', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
+  s.lifts[b.id] = b;
+  s.workouts.w = { id: 'w', name: 'Push day', liftIds: [b.id] };
+  s = startSession(s, 'w', 0, MON);
+  assert.equal(s.active!.entries[0].sets.length, 3);
+  assert.deepEqual(s.active!.entries[0].sets[0], { weight: 135, reps: 6, done: false });
+  s.active!.entries[0].sets[0].done = true;
+  s.active!.entries[0].sets[1] = { weight: 135, reps: 5, done: true };
+  const r = finishSession(s, 60000);
+  s = r.state;
+  assert.equal(r.doneSets, 2);
+  assert.equal(r.hits[0].next, '135 lb × 7');
+  assert.equal(s.active, null);
+  assert.equal(s.sessions.length, 1);
+  assert.equal(previousSets(s, b.id).length, 2);
+  // next week: two sets now (like last time), prefilled with the new target
+  s = startSession(s, 'w', 0, addDays(MON, 7));
+  assert.equal(s.active!.entries[0].sets.length, 2);
+  assert.equal(s.active!.entries[0].sets[0].reps, 7);
+  assert.equal(suggestedWorkout(s, addDays(MON, 7))?.name, 'Push day');
+  assert.equal(suggestedWorkout(s, addDays(MON, 8)), null);
+});

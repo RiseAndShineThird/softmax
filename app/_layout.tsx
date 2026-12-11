@@ -31,6 +31,7 @@ function Nav() {
       <Stack.Screen name="add-food" options={{ ...modal, title: 'Add food' }} />
       <Stack.Screen name="scan" options={{ ...modal, title: 'Scan barcode' }} />
       <Stack.Screen name="entry" options={{ ...modal, title: 'Edit entry' }} />
+      <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: t.bg } }} />
       <Stack.Screen name="workout" options={{ ...modal, title: 'Workout' }} />
       <Stack.Screen name="lift" options={{ ...modal, title: 'Lift' }} />
     </Stack>

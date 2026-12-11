@@ -7,6 +7,19 @@ export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
  * A workout is something the user defines, like "Push day", made of their own exercises.
  * The weekly split puts one workout (or nothing, meaning rest) on each day.
  */
+export interface SessionSet { weight: number; reps: number; done: boolean }
+export interface SessionEntry { liftId: string; sets: SessionSet[] }
+/** One time through a workout at the gym. */
+export interface Session {
+  id: string;
+  workoutId: string;
+  name: string;
+  date: string;
+  startedAt: number;
+  endedAt?: number;
+  entries: SessionEntry[];
+}
+
 export interface Workout {
   id: string;
   name: string;
@@ -72,10 +85,13 @@ export interface Goals {
 export interface State {
   version: 1;
   goals: Goals;
-  /** index 0 = Monday */
   workouts: Record<string, Workout>;
-  /** index 0 = Monday; a workout id, or null for rest */
+  /** Weekly split (on the back burner, not shown): index 0 = Monday; a workout id, or null for rest */
   schedule: (string | null)[];
+  /** Finished workouts, newest last */
+  sessions: Session[];
+  /** The workout in progress, if any (kept when the app closes) */
+  active: Session | null;
   myFoods: Food[];
   days: Record<string, Day>;
   lifts: Record<string, Lift>;
@@ -91,6 +107,8 @@ export const blankState = (): State => ({
   },
   workouts: {},
   schedule: [null, null, null, null, null, null, null],
+  sessions: [],
+  active: null,
   myFoods: [],
   days: {},
   lifts: {},
@@ -359,3 +377,72 @@ export function migrateSplit(saved: any): Pick<State, 'workouts' | 'schedule'> {
   });
   return { workouts, schedule };
 }
+
+// ---------- live workouts (Strong-style) ----------
+export const DEFAULT_SETS = 3;
+
+/** The sets from the last finished workout that included this lift. */
+export function previousSets(s: State, liftId: string): SessionSet[] {
+  for (let i = s.sessions.length - 1; i >= 0; i--) {
+    const e = s.sessions[i].entries.find(x => x.liftId === liftId);
+    if (e) return e.sets.filter(x => x.done);
+  }
+  return [];
+}
+
+/** Each set starts filled with this week's target, the softmax twist on Strong's "last time" values. */
+export function targetSet(l: Lift): SessionSet {
+  return l.mode === 'reps' ? { weight: l.weight, reps: l.target, done: false } : { weight: l.target, reps: l.reps, done: false };
+}
+
+export function startSession(s: State, workoutId: string, now: number, date: string): State {
+  const w = s.workouts[workoutId];
+  if (!w) return s;
+  const entries = liftsOf(s, w).map(l => {
+    const prev = previousSets(s, l.id).length;
+    const n = prev || DEFAULT_SETS;
+    return { liftId: l.id, sets: Array.from({ length: n }, () => targetSet(rollLift(l, date))) };
+  });
+  return { ...s, active: { id: newId(), workoutId, name: w.name, date, startedAt: now, entries } };
+}
+
+export interface FinishResult { state: State; hits: { name: string; next: string }[]; doneSets: number }
+
+/** Save the workout: every ticked set counts toward progressive overload, then it goes into history. */
+export function finishSession(s: State, now: number): FinishResult {
+  const a = s.active;
+  if (!a) return { state: s, hits: [], doneSets: 0 };
+  const lifts = { ...s.lifts };
+  const hits: { name: string; next: string }[] = [];
+  let doneSets = 0;
+  for (const e of a.entries) {
+    let l = lifts[e.liftId];
+    if (!l) continue;
+    const wasHit = rollLift(l, a.date).hitThisWeek;
+    for (const set of e.sets) {
+      if (!set.done) continue;
+      doneSets++;
+      l = logSet(l, a.date, set.weight, set.reps).lift;
+    }
+    lifts[l.id] = l;
+    if (l.hitThisWeek && !wasHit) hits.push({ name: l.name, next: nextTargetText(l, s.goals.unit) });
+  }
+  const session: Session = { ...a, endedAt: now, entries: a.entries.map(e => ({ ...e, sets: e.sets.filter(x => x.done) })).filter(e => e.sets.length) };
+  const sessions = doneSets ? [...s.sessions, session].slice(-500) : s.sessions;
+  return { state: { ...s, lifts, sessions, active: null }, hits, doneSets };
+}
+
+/**
+ * The workout you probably want today, learned from habit: the one you did on this weekday
+ * in each of the last two weeks it was done on this weekday (or the only one, if it's all we have).
+ */
+export function suggestedWorkout(s: State, date: string): Workout | null {
+  const wd = weekdayIndex(date);
+  const recent = s.sessions.filter(x => weekdayIndex(x.date) === wd && x.date < date && x.date >= addDays(date, -28)).slice(-2);
+  if (!recent.length) return null;
+  const id = recent[recent.length - 1].workoutId;
+  if (recent.length === 2 && recent[0].workoutId !== id) return null;
+  return s.workouts[id] ?? null;
+}
+
+export const minutesOf = (x: Session) => Math.max(1, Math.round(((x.endedAt ?? Date.now()) - x.startedAt) / 60000));
