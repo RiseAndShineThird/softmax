@@ -19,7 +19,7 @@ void useColorScheme; void light;
  */
 export function Logo({ size = 26 }: { size?: number }) {
   const t = useTheme();
-  const base = { fontFamily: 'Archivo_900Black', fontSize: size, letterSpacing: -0.5, color: t.ink };
+  const base = { ...font('900'), fontSize: size, letterSpacing: -0.5, color: t.ink };
   return (
     <Text accessibilityRole="header" accessibilityLabel="softmax" style={[base, { transform: [{ scaleX: 0.82 }] }]}>
       soft<Text style={{ color: t.acc }}>max</Text>
@@ -28,6 +28,20 @@ export function Logo({ size = 26 }: { size?: number }) {
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString();
+
+// ---------- type ----------
+// Archivo everywhere, like the web preview. Each weight is its own font file, so we pick the file
+// instead of setting fontWeight (iOS can't make a custom font bolder by itself).
+export type Weight = '400' | '500' | '600' | '700' | '800' | '900';
+const FAMILY: Record<Weight, string> = {
+  '400': 'Archivo_400Regular', '500': 'Archivo_500Medium', '600': 'Archivo_600SemiBold',
+  '700': 'Archivo_700Bold', '800': 'Archivo_800ExtraBold', '900': 'Archivo_900Black',
+};
+let fontsReady = false;
+/** Called by the root layout once Archivo has loaded. */
+export const setFontsReady = (on: boolean) => { fontsReady = on; };
+/** Style for a weight: the Archivo file once loaded, or the phone's own font at that weight until then. */
+export const font = (w: Weight = '400') => (fontsReady ? { fontFamily: FAMILY[w] } : { fontWeight: w });
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const t = useTheme();
@@ -45,11 +59,11 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
 }
 
 export function T({ children, size = 16, weight = '400', color, mute, style, numberOfLines }: {
-  children: React.ReactNode; size?: number; weight?: '400' | '600' | '700' | '800' | '900'; color?: string; mute?: boolean; style?: any; numberOfLines?: number;
+  children: React.ReactNode; size?: number; weight?: Weight; color?: string; mute?: boolean; style?: any; numberOfLines?: number;
 }) {
   const t = useTheme();
   return (
-    <Text numberOfLines={numberOfLines} style={[{ fontSize: size, fontWeight: weight, color: color ?? (mute ? t.mute : t.ink), fontVariant: ['tabular-nums'] }, style]}>
+    <Text numberOfLines={numberOfLines} style={[{ fontSize: size, ...font(weight), color: color ?? (mute ? t.mute : t.ink), fontVariant: ['tabular-nums'] }, style]}>
       {children}
     </Text>
   );
@@ -69,7 +83,7 @@ export function Button({ title, onPress, kind = 'solid', disabled }: { title: st
         backgroundColor: bg, borderWidth: kind === 'ghost' ? 1.5 : 0, borderColor: t.line, opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{title}</Text>
+      <Text style={{ color: fg, ...font('700'), fontSize: 16 }}>{title}</Text>
     </Pressable>
   );
 }
@@ -84,7 +98,7 @@ export function Chip({ label, on, onPress, color }: { label: string; on?: boolea
       accessibilityState={{ selected: !!on }}
       style={{ minHeight: 34, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', borderWidth: 1.5, borderColor: on ? t.ink : color ?? t.line, backgroundColor: on ? t.ink : 'transparent' }}
     >
-      <Text style={{ color: on ? t.bg : color ?? t.ink, fontWeight: '600', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: on ? t.bg : color ?? t.ink, ...font('600'), fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -115,7 +129,7 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
       <TextInput
         placeholderTextColor={t.mute}
         {...props}
-        style={[{ minHeight: 44, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, color: t.ink, backgroundColor: t.bg }, props.style]}
+        style={[{ minHeight: 44, borderWidth: 1.5, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, ...font('500'), color: t.ink, backgroundColor: t.bg }, props.style]}
       />
     </View>
   );

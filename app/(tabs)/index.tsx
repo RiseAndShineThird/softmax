@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { router } from 'expo-router';
+import { CircleButton, ProfileButton } from '../../src/TopBar';
 import { useStore } from '../../src/store';
 import { usePhoneSteps } from '../../src/steps';
 import {
@@ -10,7 +11,7 @@ import {
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
-import { ArrowDown, Bowl, Gauge, Info, Person } from '../../src/icons';
+import { ArrowDown, Bowl, Gauge, Info } from '../../src/icons';
 
 /** Home: tells you where you stand first. The only thing it asks for is the + below. */
 export default function Home() {
@@ -73,13 +74,12 @@ export default function Home() {
         <View style={{ minHeight: firstScreen, paddingTop: insets.top + 20, paddingBottom: 30, gap: 28 }}>
         {/* header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable accessibilityLabel="About the data" style={circle} onPress={() => Alert.alert('About the numbers', 'Built-in foods are typical estimates. Scanned foods come from USDA FoodData Central or Open Food Facts and can be wrong, so check them against the label. Calories burned are estimated from your steps. softmax is not medical advice.')}>
+          <CircleButton label="About the data" onPress={() => Alert.alert('About the numbers', 'Built-in foods are typical estimates. Scanned foods come from USDA FoodData Central or Open Food Facts and can be wrong, so check them against the label. Calories burned are estimated from your steps. softmax is not medical advice.')}>
             <Info color={t.ink} />
-          </Pressable>
+          </CircleButton>
           <Logo size={46} />
-          <Pressable accessibilityLabel="Profile" style={circle} onPress={() => router.push('/profile')}>
-            <Person color={t.ink} />
-          </Pressable>
+          {/* TopBar geometry: this row starts at insets.top + 20, 16 in from the edge, 46-wide buttons */}
+          <ProfileButton />
         </View>
 
         {/* the number */}

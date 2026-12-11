@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useStore } from '../src/store';
 import { finishSession, previousSets, targetSet, targetText, type Session, type SessionSet } from '../src/logic';
-import { Button, T, toNum, useTheme } from '../src/ui';
+import { Button, T, toNum, useTheme, font } from '../src/ui';
 
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec) % 60).padStart(2, '0')}`;
 const REST_DEFAULT = 120;
@@ -86,7 +86,7 @@ export default function LiveWorkout() {
     ]);
 
   const cell = { flex: 1, textAlign: 'center' as const };
-  const input = { flex: 1, minHeight: 38, borderRadius: 8, backgroundColor: t.line, color: t.ink, fontSize: 16, fontWeight: '600' as const, textAlign: 'center' as const };
+  const input = { flex: 1, minHeight: 38, borderRadius: 8, backgroundColor: t.line, color: t.ink, fontSize: 16, ...font('700'), textAlign: 'center' as const };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>

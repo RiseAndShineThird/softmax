@@ -1,22 +1,29 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from '@expo-google-fonts/archivo/useFonts';
+import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
+import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
+import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
+import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
+import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
 import { Archivo_900Black } from '@expo-google-fonts/archivo/900Black';
 import { StoreProvider } from '../src/store';
-import { useTheme } from '../src/ui';
+import { setFontsReady, useTheme } from '../src/ui';
 import { Intro } from '../src/Intro';
 import { useEffect, useState } from 'react';
 
 export default function RootLayout() {
-  // The logo font loads in the background; until then the logo shows in the system font.
-  const [fontsLoaded] = useFonts({ Archivo_900Black });
-  // The loading screen waits for the logo font, or a second at most (it also waits for your saved data).
+  // Archivo (the web preview's font) in every weight the app uses.
+  const [fontsLoaded] = useFonts({ Archivo_400Regular, Archivo_500Medium, Archivo_600SemiBold, Archivo_700Bold, Archivo_800ExtraBold, Archivo_900Black });
+  setFontsReady(fontsLoaded);
+  // The loading screen waits for the fonts, up to 4 seconds (Expo Go can be slow to send them).
   const [waited, setWaited] = useState(false);
-  useEffect(() => { const id = setTimeout(() => setWaited(true), 1000); return () => clearTimeout(id); }, []);
+  useEffect(() => { const id = setTimeout(() => setWaited(true), 4000); return () => clearTimeout(id); }, []);
   return (
     <StoreProvider>
       <StatusBar style="light" />
-      <Nav />
+      {/* If the fonts arrive after the wait, the app redraws once so every screen switches to Archivo. */}
+      {(fontsLoaded || waited) && <Nav key={fontsLoaded ? 'archivo' : 'system'} />}
       <Intro fontReady={fontsLoaded || waited} />
     </StoreProvider>
   );

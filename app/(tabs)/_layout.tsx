@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
-import { Logo, useTheme } from '../../src/ui';
-import { Barcode, Bookmark, Pencil, Person, Plus } from '../../src/icons';
+import { Logo, font, useTheme } from '../../src/ui';
+import { Barcode, Bookmark, Pencil, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
 
@@ -112,31 +112,18 @@ function TrackButton() {
   );
 }
 
-/** The round profile button in the top-right corner of Food and Lifts. */
-function ProfileButton({ style }: { style?: object }) {
-  const t = useTheme();
-  const press = useRef(new Animated.Value(1)).current;
-  return (
-    <Animated.View style={[{ transform: [{ scale: press }] }, style]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8} onPress={() => router.push('/profile')}
-        onPressIn={() => Animated.spring(press, { toValue: 0.9, friction: 6, tension: 220, useNativeDriver: true }).start()}
-        onPressOut={() => Animated.spring(press, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start()}
-        style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
-        <Person color={t.ink} />
-      </Pressable>
-    </Animated.View>
-  );
-}
-
 /**
  * Bottom bar: Food | + | Lifts. Profile isn't down here; it's the round button top right.
  * The screen you're on is brighter, with a short blue bar above it that springs in.
  */
-function SoftTabBar({ current, go }: { current: string; go: (name: string) => void }) {
+function SoftTabBar() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const here = current === 'food' ? 'index' : current;
-  const tab = (name: string, label: string) => <TabItem key={name} label={label} on={here === name} onPress={() => go(name)} />;
+  // Which tab you're on comes from the address (/lifts, or / for Food), and taps go through the router.
+  const path = usePathname();
+  const here = path.startsWith('/lifts') ? 'lifts' : 'index';
+  const tab = (name: 'index' | 'lifts', label: string) =>
+    <TabItem key={name} label={label} on={here === name} onPress={() => router.navigate(name === 'lifts' ? '/lifts' : '/')} />;
   return (
     <View style={{ flexDirection: 'row', backgroundColor: t.card, borderTopWidth: 1, borderTopColor: t.line, height: 88, paddingBottom: insets.bottom /* 88 tall like before, so the + and the Food screen's arrow line up the same */ }}>
       {tab('index', 'Food')}
@@ -155,7 +142,7 @@ function TabItem({ label, on, onPress }: { label: string; on: boolean; onPress: 
   return (
     <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} style={{ flex: 1, alignItems: 'center' }}>
       <Animated.View style={{ width: 44, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: t.acc, transform: [{ scaleX: bar }] }} />
-      <Text style={{ color: on ? t.ink : t.mute, fontWeight: '700', fontSize: 15, marginTop: 15 }}>{label}</Text>
+      <Text style={{ color: on ? t.ink : t.mute, ...font('700'), fontSize: 15, marginTop: 15 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -171,10 +158,10 @@ export default function TabsLayout() {
         // Every tab shows the softmax wordmark at the top, like the first prototype.
         headerTitle: () => <Logo />,
       }}
-      tabBar={({ state, navigation }) => <SoftTabBar current={state.routes[state.index].name} go={name => navigation.navigate(name)} />}
+      tabBar={() => <SoftTabBar />}
     >
       <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false }} />
-      <Tabs.Screen name="lifts" options={{ title: 'Lifts', headerRight: () => <ProfileButton style={{ marginRight: 16 }} /> }} />
+      <Tabs.Screen name="lifts" options={{ title: 'Lifts', headerShown: false }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       {/* Food now lives on Home. Its old screen stays (hidden) for browsing past days, which will move into settings later. */}
       <Tabs.Screen name="food" options={{ title: 'Food log', href: null }} />

@@ -1,9 +1,10 @@
 import React from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { ProfileButton, TopBar } from '../../src/TopBar';
 import { useStore } from '../../src/store';
 import { liftsOf, minutesOf, parseDate, startSession, suggestedWorkout, today, type Workout } from '../../src/logic';
-import { Button, Card, Screen, Spread, T, useTheme } from '../../src/ui';
+import { Button, Card, Logo, Screen, Spread, T, useTheme } from '../../src/ui';
 import { ArrowDown } from '../../src/icons';
 
 /**
@@ -28,6 +29,8 @@ export default function Lifts() {
     } else go();
   };
 
+  const top = <TopBar center={<Logo size={30} />} right={<ProfileButton />} />;
+
   const row = (w: Workout, i: number) => (
     <View key={w.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
       <Pressable style={{ flex: 1 }} onPress={() => router.push({ pathname: '/workout', params: { id: w.id } })} accessibilityHint="Edit this workout">
@@ -41,15 +44,20 @@ export default function Lifts() {
   // No workouts yet: one prompt, with the arrow pointing at the + (which makes a workout on this tab).
   if (workouts.length === 0 && !state.active) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 6 }}>
+      <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {top}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 6 }}>
         <T size={30} weight="800" style={{ textAlign: 'center' }}>Add Your First Workout!</T>
         <T mute style={{ textAlign: 'center', maxWidth: 300 }}>Build a workout like "Push day" from the exercises you do, then start it at the gym and tick off your sets.</T>
         <View style={{ marginTop: 24 }}><ArrowDown color={t.mute} size={90} /></View>
+      </View>
       </View>
     );
   }
 
   return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+    {top}
     <Screen>
       {/* a workout already going */}
       {state.active && (
@@ -96,5 +104,6 @@ export default function Lifts() {
         </>
       )}
     </Screen>
+    </View>
   );
 }

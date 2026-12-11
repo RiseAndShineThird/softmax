@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, BackHandler, Easing, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
+import { CircleButton, TopBar } from '../src/TopBar';
 import { useStore } from '../src/store';
 import { usePhoneSteps } from '../src/steps';
 import { WeightChart } from '../src/WeightChart';
@@ -14,7 +14,7 @@ const GOAL_NAMES = { lose: 'Lose weight', maintain: 'Stay the same', gain: 'Gain
 
 /**
  * Profile opens OVER whatever screen you're on (the round button top right of Food and Lifts).
- * It grows in from that corner and the button becomes an X; the X shrinks it back.
+ * It fades in and slides up a little; the X (in the same spot as the profile button) closes it.
  *
  * Profile: your body on top (weight trend, this week's steps), your goals below.
  * Tapping any number opens a small screen to change just that one thing.
@@ -59,39 +59,34 @@ export default function Profile() {
 
   const goal = g.goal ?? 'lose';
 
-  // open: grow in from the top-right corner. close: play it backwards, then leave.
-  const insets = useSafeAreaInsets();
+  // open: fade in while sliding up a little. close: the same, backwards. Nothing else moves.
   const anim = useRef(new Animated.Value(0)).current;
   const closing = useRef(false);
   useEffect(() => {
-    Animated.spring(anim, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true }).start();
+    Animated.timing(anim, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [anim]);
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    Animated.timing(anim, { toValue: 0, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => router.back());
+    Animated.timing(anim, { toValue: 0, duration: 200, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => router.back());
   };
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
     return () => sub.remove();
   });
-  const circleBtn = { width: 42, height: 42, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center' as const, justifyContent: 'center' as const };
 
   return (
     <Animated.View style={{
-      flex: 1, backgroundColor: t.bg, paddingTop: insets.top,
-      opacity: anim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-      transformOrigin: 'top right',
-      transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
+      flex: 1, backgroundColor: t.bg,
+      opacity: anim,
+      transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
     }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
-        <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={circleBtn}><Gear color={t.ink} /></Pressable>
-        <T size={22} weight="900">Profile</T>
-        {/* the X sits where the profile button was, and twists in */}
-        <Animated.View style={{ transform: [{ rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
-          <Pressable accessibilityLabel="Close profile" onPress={close} hitSlop={8} style={circleBtn}><XMark color={t.ink} /></Pressable>
-        </Animated.View>
-      </View>
+      {/* same top bar as Food and Lifts, so the X lands exactly where the profile button was */}
+      <TopBar
+        left={<CircleButton label="Settings" onPress={() => router.push('/settings')}><Gear color={t.ink} /></CircleButton>}
+        center={<T size={22} weight="900">Profile</T>}
+        right={<CircleButton label="Close profile" onPress={close}><XMark color={t.ink} /></CircleButton>}
+      />
     <Screen>
       {/* ---- weight ---- */}
       <View style={{ ...card, gap: 14 }}>
