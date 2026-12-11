@@ -36,6 +36,7 @@ function TrackButton() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const anim = useRef(new Animated.Value(0)).current;
+  const press = useRef(new Animated.Value(1)).current;
 
   const show = () => {
     setOpen(true);
@@ -83,9 +84,15 @@ function TrackButton() {
   const spin = anim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '45deg'] });
   return (
     <View style={{ flex: 1, alignItems: 'center' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={plusLabel(path)} onPress={() => plusAction(path, show)} style={({ pressed }) => [big(pressed), { marginTop: -26 }]}>
-        <Plus color={t.bg} size={32} />
-      </Pressable>
+      {/* squishes on press and springs back, the same on every tab */}
+      <Animated.View style={{ marginTop: -26, transform: [{ scale: press }] }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={plusLabel(path)} onPress={() => plusAction(path, show)}
+          onPressIn={() => Animated.spring(press, { toValue: 0.88, friction: 6, tension: 220, useNativeDriver: true }).start()}
+          onPressOut={() => Animated.spring(press, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start()}
+          style={({ pressed }) => big(pressed)}>
+          <Plus color={t.bg} size={32} />
+        </Pressable>
+      </Animated.View>
 
       <Modal visible={open} transparent animationType="none" onRequestClose={() => hide()}>
         <Animated.View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
