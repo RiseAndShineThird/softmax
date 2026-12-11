@@ -31,7 +31,7 @@ export function LiftCard({ lift, showEdit }: { lift: Lift; showEdit?: boolean })
     <Card>
       <Spread>
         <T size={19} weight="800" style={{ flex: 1 }}>{lift.name}</T>
-        {lift.hitThisWeek ? <Chip label="Hit this week ✓" color={t.ok} /> : <Chip label={lift.group} />}
+        {lift.hitThisWeek ? <Chip label="Hit this week ✓" color={t.ok} /> : null}
       </Spread>
       <View>
         <T size={13} mute>This week's target</T>

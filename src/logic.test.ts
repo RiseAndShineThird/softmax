@@ -7,7 +7,7 @@ import {
 } from './logic.ts';
 
 const MON = '2026-12-07';
-const bench = () => newLift({ name: 'Bench', group: 'chest', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
+const bench = () => newLift({ name: 'Bench', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
 
 test('weeks start on Monday', () => {
   assert.equal(weekOf('2026-12-13'), MON); // Sunday
@@ -48,7 +48,7 @@ test('a miss keeps the target and counts toward a stall', () => {
 });
 
 test('weight mode needs both weight and reps', () => {
-  const l = newLift({ name: 'Squat', group: 'legs', mode: 'weight', weight: 185, reps: 5, increment: 5 }, MON);
+  const l = newLift({ name: 'Squat', mode: 'weight', weight: 185, reps: 5, increment: 5 }, MON);
   assert.equal(logSet(l, MON, 185, 4).hit, false);
   const r = logSet(l, MON, 190, 5);
   assert.equal(r.hit, true);
@@ -122,15 +122,33 @@ test('week strip runs Sunday to Saturday', () => {
   assert.equal(w[6], '2026-12-12');
 });
 
-import { groupsForDay, toggleDayOption, isRestDay, migrateGroup } from './logic.ts';
-test('split day options', () => {
-  assert.deepEqual(groupsForDay(['upper']), ['chest', 'back', 'shoulders', 'arms']);
-  assert.deepEqual(groupsForDay(['lower', 'accessory']), ['legs', 'accessory']);
-  assert.equal(groupsForDay(['full body']).length, 5);
-  assert.deepEqual(groupsForDay(['rest']), []);
-  assert.deepEqual(toggleDayOption(['chest', 'back'], 'rest'), ['rest']);
-  assert.deepEqual(toggleDayOption(['rest'], 'legs'), ['legs']);
-  assert.deepEqual(toggleDayOption(['legs'], 'legs'), []);
-  assert.equal(isRestDay([]), true);
-  assert.equal(migrateGroup('core'), 'accessory');
+import { migrateSplit, workoutOn, liftsOf, removeLift, removeWorkout } from './logic.ts';
+test('old muscle-group split becomes workouts', () => {
+  const b = newLift({ name: 'Bench', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
+  const sq = newLift({ name: 'Squat', mode: 'reps', weight: 185, reps: 5, increment: 1 }, MON);
+  const old = { lifts: { [b.id]: { ...b, group: 'chest' }, [sq.id]: { ...sq, group: 'legs' } },
+    schedule: [['chest', 'shoulders'], ['legs'], [], ['chest', 'shoulders'], ['rest'], ['upper'], []] };
+  const m = migrateSplit(old);
+  const ws = Object.values(m.workouts);
+  assert.equal(ws.length, 3); // chest & shoulders, legs, upper
+  assert.equal(m.schedule[0], m.schedule[3]);
+  assert.equal(m.schedule[2], null);
+  assert.equal(m.schedule[4], null);
+  assert.equal(m.workouts[m.schedule[0]!].name, 'Chest & Shoulders');
+  assert.deepEqual(m.workouts[m.schedule[0]!].liftIds, [b.id]);
+  assert.deepEqual(m.workouts[m.schedule[5]!].liftIds, [b.id]);
+});
+test('workouts on days, and deleting', () => {
+  let s = blankState();
+  const b = newLift({ name: 'Bench', mode: 'reps', weight: 135, reps: 6, increment: 1 }, MON);
+  s.lifts[b.id] = b;
+  s.workouts.w1 = { id: 'w1', name: 'Push day', liftIds: [b.id] };
+  s.schedule[0] = 'w1';
+  assert.equal(workoutOn(s, MON)?.name, 'Push day'); // MON is a Monday
+  assert.equal(liftsOf(s, workoutOn(s, MON)).length, 1);
+  assert.equal(workoutOn(s, addDays(MON, 1)), null);
+  s = removeLift(s, b.id);
+  assert.deepEqual(s.workouts.w1.liftIds, []);
+  s = removeWorkout(s, 'w1');
+  assert.equal(s.schedule[0], null);
 });

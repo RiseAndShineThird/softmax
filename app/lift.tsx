@@ -2,17 +2,17 @@ import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '../src/store';
-import { GROUPS, newLift, today, type Group } from '../src/logic';
+import { newLift, removeLift, today } from '../src/logic';
 import { Button, Card, Chip, Field, Row, Screen, T, toNum } from '../src/ui';
 
 export default function LiftEditor() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // `workout`: when adding from a workout's screen, the new exercise goes straight into that workout.
+  const { id, workout } = useLocalSearchParams<{ id?: string; workout?: string }>();
   const { state, update } = useStore();
   const u = state.goals.unit;
   const existing = id ? state.lifts[id] : undefined;
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [group, setGroup] = useState<Group>(existing?.group ?? 'chest');
   const [mode, setMode] = useState<'reps' | 'weight'>(existing?.mode ?? 'reps');
   // "Working weight" and "reps" show this week's target where it applies.
   const [weight, setWeight] = useState(existing ? String(existing.mode === 'weight' ? existing.target : existing.weight) : '');
@@ -28,7 +28,7 @@ export default function LiftEditor() {
         lifts: {
           ...s.lifts,
           [existing.id]: {
-            ...existing, name: name.trim(), group, mode, increment: i,
+            ...existing, name: name.trim(), mode, increment: i,
             weight: mode === 'reps' ? w : existing.weight || w,
             reps: mode === 'weight' ? r : existing.reps || r,
             target: mode === 'reps' ? r : w,
@@ -36,17 +36,22 @@ export default function LiftEditor() {
         },
       }));
     } else {
-      const lift = newLift({ name: name.trim(), group, mode, weight: w, reps: r, increment: i }, today());
-      update(s => ({ ...s, lifts: { ...s.lifts, [lift.id]: lift } }));
+      const lift = newLift({ name: name.trim(), mode, weight: w, reps: r, increment: i }, today());
+      update(s => {
+        const next = { ...s, lifts: { ...s.lifts, [lift.id]: lift } };
+        const wk = workout ? s.workouts[workout] : undefined;
+        if (wk) next.workouts = { ...s.workouts, [wk.id]: { ...wk, liftIds: [...wk.liftIds, lift.id] } };
+        return next;
+      });
     }
     router.back();
   };
 
   const remove = () =>
-    Alert.alert(`Delete ${existing?.name}?`, 'Its logged sets are deleted too.', [
+    Alert.alert(`Delete ${existing?.name}?`, 'Its logged sets are deleted too, and it leaves every workout it was in.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => {
-        update(s => { const lifts = { ...s.lifts }; delete lifts[id!]; return { ...s, lifts }; });
+        update(s => removeLift(s, id!));
         router.back();
       } },
     ]);
@@ -55,8 +60,6 @@ export default function LiftEditor() {
     <Screen>
       <Card>
         <Field label="Exercise" value={name} onChangeText={setName} placeholder="Bench press" />
-        <T size={14} weight="600">Muscle group</T>
-        <Row gap={6}>{GROUPS.map(g => <Chip key={g} label={g} on={group === g} onPress={() => setGroup(g)} />)}</Row>
         <T size={14} weight="600">Progress by</T>
         <Row>
           <Chip label="Adding reps" on={mode === 'reps'} onPress={() => setMode('reps')} />

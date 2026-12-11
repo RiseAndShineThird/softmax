@@ -3,35 +3,15 @@
 export type Unit = 'lb' | 'kg';
 export type Meal = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snacks';
 export const MEALS: Meal[] = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
-/** What a single lift works. */
-export const GROUPS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'accessory'] as const;
-export type Group = (typeof GROUPS)[number];
-/** What a day of the split can be: a lift group, a broader day type, or rest. */
-export const DAY_OPTIONS = [...GROUPS, 'upper', 'lower', 'full body', 'rest'] as const;
-export type DayOption = (typeof DAY_OPTIONS)[number];
-const EXPANDS: Partial<Record<DayOption, Group[]>> = {
-  upper: ['chest', 'back', 'shoulders', 'arms'],
-  lower: ['legs'],
-  'full body': ['chest', 'back', 'shoulders', 'arms', 'legs'],
-};
-/** Lift groups trained on a day: "upper" means chest, back, shoulders and arms, and so on. */
-export function groupsForDay(day: DayOption[]): Group[] {
-  const out = new Set<Group>();
-  for (const o of day) {
-    if (o === 'rest') continue;
-    for (const g of EXPANDS[o] ?? [o as Group]) out.add(g);
-  }
-  return [...out];
+/**
+ * A workout is something the user defines, like "Push day", made of their own exercises.
+ * The weekly split puts one workout (or nothing, meaning rest) on each day.
+ */
+export interface Workout {
+  id: string;
+  name: string;
+  liftIds: string[];
 }
-/** Pick or unpick an option for a day. Rest is on its own: choosing it clears the rest, and choosing anything else clears rest. */
-export function toggleDayOption(day: DayOption[], o: DayOption): DayOption[] {
-  if (day.includes(o)) return day.filter(x => x !== o);
-  if (o === 'rest') return ['rest'];
-  return [...day.filter(x => x !== 'rest'), o];
-}
-export const isRestDay = (day: DayOption[]) => day.length === 0 || day.includes('rest');
-/** Older saves used "core"; it is now "accessory". */
-export const migrateGroup = (g: string) => (g === 'core' ? 'accessory' : g);
 export const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** A food as it appears in a list: values are for ONE serving. */
@@ -63,7 +43,8 @@ export interface LiftSet {
 export interface Lift {
   id: string;
   name: string;
-  group: Group;
+  /** Older saves had a muscle group here; it is no longer used. */
+  group?: string;
   /** 'reps': weight stays, target reps climb. 'weight': reps stay, target weight climbs. */
   mode: 'reps' | 'weight';
   weight: number;
@@ -92,7 +73,9 @@ export interface State {
   version: 1;
   goals: Goals;
   /** index 0 = Monday */
-  schedule: DayOption[][];
+  workouts: Record<string, Workout>;
+  /** index 0 = Monday; a workout id, or null for rest */
+  schedule: (string | null)[];
   myFoods: Food[];
   days: Record<string, Day>;
   lifts: Record<string, Lift>;
@@ -106,7 +89,8 @@ export const blankState = (): State => ({
     steps: 10000, kcalPerStep: 0.05, stepsPerMile: 1900,
     unit: 'lb',
   },
-  schedule: [['chest', 'shoulders'], ['back', 'arms'], ['legs'], [], ['chest', 'shoulders'], ['back', 'arms'], ['legs']],
+  workouts: {},
+  schedule: [null, null, null, null, null, null, null],
   myFoods: [],
   days: {},
   lifts: {},
@@ -203,9 +187,9 @@ export function switchToWeight(l: Lift, u: Unit): Lift {
   return { ...l, mode: 'weight', reps: l.baseReps, target: l.weight + jump, missedWeeks: 0, hitThisWeek: false };
 }
 
-export function newLift(p: { name: string; group: Group; mode: 'reps' | 'weight'; weight: number; reps: number; increment: number }, date: string): Lift {
+export function newLift(p: { name: string; mode: 'reps' | 'weight'; weight: number; reps: number; increment: number }, date: string): Lift {
   return {
-    id: newId(), name: p.name, group: p.group, mode: p.mode,
+    id: newId(), name: p.name, mode: p.mode,
     weight: p.weight, reps: p.reps, baseReps: p.reps,
     target: p.mode === 'reps' ? p.reps : p.weight,
     increment: p.increment, week: weekOf(date),
@@ -324,4 +308,54 @@ export function foodStreak(s: State, date: string): number {
 export function sundayWeek(date: string): string[] {
   const start = addDays(date, -parseDate(date).getDay());
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+// ---------- workouts and the weekly split ----------
+export function workoutOn(s: State, date: string): Workout | null {
+  const id = s.schedule[weekdayIndex(date)];
+  return id ? s.workouts[id] ?? null : null;
+}
+export const liftsOf = (s: State, w: Workout | null): Lift[] =>
+  w ? w.liftIds.map(id => s.lifts[id]).filter(Boolean) : [];
+
+/** Delete a lift everywhere it appears. */
+export function removeLift(s: State, id: string): State {
+  const lifts = { ...s.lifts };
+  delete lifts[id];
+  const workouts = Object.fromEntries(Object.entries(s.workouts).map(([k, w]) => [k, { ...w, liftIds: w.liftIds.filter(x => x !== id) }]));
+  return { ...s, lifts, workouts };
+}
+/** Delete a workout and clear it from the split (those days become rest). Its lifts stay. */
+export function removeWorkout(s: State, id: string): State {
+  const workouts = { ...s.workouts };
+  delete workouts[id];
+  return { ...s, workouts, schedule: s.schedule.map(x => (x === id ? null : x)) };
+}
+
+const titleCase = (t: string) => t.replace(/\b\w/g, c => c.toUpperCase());
+/**
+ * Older saves planned days by muscle group (["chest","shoulders"]) and tagged each lift with a group.
+ * Turn each distinct day plan into a workout holding the matching lifts, so nothing set up is lost.
+ */
+export function migrateSplit(saved: any): Pick<State, 'workouts' | 'schedule'> {
+  if (saved.workouts && Array.isArray(saved.schedule) && !saved.schedule.some((d: unknown) => Array.isArray(d))) {
+    return { workouts: saved.workouts, schedule: saved.schedule };
+  }
+  const expand: Record<string, string[]> = { upper: ['chest', 'back', 'shoulders', 'arms'], lower: ['legs'], 'full body': ['chest', 'back', 'shoulders', 'arms', 'legs'], core: ['accessory', 'core'] };
+  const lifts: Lift[] = Object.values(saved.lifts ?? {});
+  const workouts: Record<string, Workout> = {};
+  const byPlan: Record<string, string> = {};
+  const schedule = Array.from({ length: 7 }, (_, i) => {
+    const plan: string[] = ((saved.schedule ?? [])[i] ?? []).filter((g: string) => g !== 'rest');
+    if (!plan.length) return null;
+    const key = plan.join('+');
+    if (!byPlan[key]) {
+      const groups = new Set(plan.flatMap(g => expand[g] ?? [g]));
+      const w: Workout = { id: newId(), name: titleCase(plan.join(' & ')), liftIds: lifts.filter(l => l.group && groups.has(l.group)).map(l => l.id) };
+      workouts[w.id] = w;
+      byPlan[key] = w.id;
+    }
+    return byPlan[key];
+  });
+  return { workouts, schedule };
 }
