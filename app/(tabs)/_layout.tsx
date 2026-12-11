@@ -135,6 +135,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="profile" options={{
         title: 'Profile', tabBarIcon: icon('◎'),
+        // two tabs sit left of the +, one sits right: the right one takes double room so the + stays centered
+        tabBarItemStyle: { flex: 2 },
         headerRight: () => (
           <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}
             style={{ marginRight: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
