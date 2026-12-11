@@ -1,17 +1,21 @@
-import React from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, BackHandler, Easing, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, type Href } from 'expo-router';
-import { useStore } from '../../src/store';
-import { usePhoneSteps } from '../../src/steps';
-import { WeightChart } from '../../src/WeightChart';
-import { StepsChart } from '../../src/StepsChart';
-import { getDay, heightText, latestWeight, round1, toGoalText, today, weekSteps, weeklyRate, weightSeries } from '../../src/logic';
-import { Bread, Chevron, Drop, Drumstick, Flag, Flame, Pencil, Ruler, Scale, Shoe, Target, Trend } from '../../src/icons';
-import { Screen, T, fmt, useTheme } from '../../src/ui';
+import { useStore } from '../src/store';
+import { usePhoneSteps } from '../src/steps';
+import { WeightChart } from '../src/WeightChart';
+import { StepsChart } from '../src/StepsChart';
+import { getDay, heightText, latestWeight, round1, toGoalText, today, weekSteps, weeklyRate, weightSeries } from '../src/logic';
+import { Bread, Chevron, XMark, Gear, Drop, Drumstick, Flag, Flame, Pencil, Ruler, Scale, Shoe, Target, Trend } from '../src/icons';
+import { Screen, T, fmt, useTheme } from '../src/ui';
 
 const GOAL_NAMES = { lose: 'Lose weight', maintain: 'Stay the same', gain: 'Gain weight' } as const;
 
 /**
+ * Profile opens OVER whatever screen you're on (the round button top right of Food and Lifts).
+ * It grows in from that corner and the button becomes an X; the X shrinks it back.
+ *
  * Profile: your body on top (weight trend, this week's steps), your goals below.
  * Tapping any number opens a small screen to change just that one thing.
  */
@@ -54,7 +58,40 @@ export default function Profile() {
   );
 
   const goal = g.goal ?? 'lose';
+
+  // open: grow in from the top-right corner. close: play it backwards, then leave.
+  const insets = useSafeAreaInsets();
+  const anim = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
+  useEffect(() => {
+    Animated.spring(anim, { toValue: 1, friction: 9, tension: 70, useNativeDriver: true }).start();
+  }, [anim]);
+  const close = () => {
+    if (closing.current) return;
+    closing.current = true;
+    Animated.timing(anim, { toValue: 0, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => router.back());
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
+    return () => sub.remove();
+  });
+  const circleBtn = { width: 42, height: 42, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center' as const, justifyContent: 'center' as const };
+
   return (
+    <Animated.View style={{
+      flex: 1, backgroundColor: t.bg, paddingTop: insets.top,
+      opacity: anim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+      transformOrigin: 'top right',
+      transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
+    }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 }}>
+        <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={circleBtn}><Gear color={t.ink} /></Pressable>
+        <T size={22} weight="900">Profile</T>
+        {/* the X sits where the profile button was, and twists in */}
+        <Animated.View style={{ transform: [{ rotate: anim.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
+          <Pressable accessibilityLabel="Close profile" onPress={close} hitSlop={8} style={circleBtn}><XMark color={t.ink} /></Pressable>
+        </Animated.View>
+      </View>
     <Screen>
       {/* ---- weight ---- */}
       <View style={{ ...card, gap: 14 }}>
@@ -114,5 +151,6 @@ export default function Profile() {
         {row('steps', <Shoe size={24} color={t.mute} />, 'Step goal', fmt(g.steps))}
       </View>
     </Screen>
+    </Animated.View>
   );
 }

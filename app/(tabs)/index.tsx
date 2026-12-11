@@ -10,7 +10,7 @@ import {
   targetText, today, totals, weekdayIndex, weeklyRate, weightSeries,
 } from '../../src/logic';
 import { Logo, T, fmt, useTheme } from '../../src/ui';
-import { ArrowDown, Bowl, Gauge, Gear, Info, Person } from '../../src/icons';
+import { ArrowDown, Bowl, Gauge, Info, Person } from '../../src/icons';
 
 /** Home: tells you where you stand first. The only thing it asks for is the + below. */
 export default function Home() {
@@ -77,7 +77,7 @@ export default function Home() {
             <Info color={t.ink} />
           </Pressable>
           <Logo size={46} />
-          <Pressable accessibilityLabel="Profile" style={circle} onPress={() => router.navigate('/profile')}>
+          <Pressable accessibilityLabel="Profile" style={circle} onPress={() => router.push('/profile')}>
             <Person color={t.ink} />
           </Pressable>
         </View>
@@ -178,7 +178,7 @@ export default function Home() {
           )) : <T size={14} mute>{workout ? `No exercises in ${workout.name} yet.` : 'Start any of your workouts from the Lifts tab.'}</T>}
         </Pressable>
 
-        <Pressable onPress={() => router.navigate('/profile')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Pressable onPress={() => router.push('/profile')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T size={17} weight="700">Weight</T>
           <T>
             <T size={22} weight="800">{avg != null ? round1(avg) : '–'}</T>

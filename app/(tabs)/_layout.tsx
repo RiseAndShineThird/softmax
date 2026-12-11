@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
-import { Barcode, Bookmark, Gear, Pencil, Person, Plus } from '../../src/icons';
+import { Barcode, Bookmark, Pencil, Person, Plus } from '../../src/icons';
 import { today } from '../../src/logic';
 
 
@@ -15,12 +15,11 @@ const mealNow = () => {
 
 /**
  * One + button, a different job on each tab:
- * Food: track food (fans out three choices) · Lifts: new workout · Profile: log a weigh-in.
+ * Food: track food (fans out three choices) · Lifts: new workout.
  */
-const plusLabel = (path: string) => (path.startsWith('/lifts') ? 'New workout' : path.startsWith('/profile') ? 'Log weigh-in' : 'Track food');
+const plusLabel = (path: string) => (path.startsWith('/lifts') ? 'New workout' : 'Track food');
 function plusAction(path: string, trackFood: () => void) {
   if (path.startsWith('/lifts')) router.push('/workout');
-  else if (path.startsWith('/profile')) router.push('/weigh-in');
   else trackFood();
 }
 
@@ -119,7 +118,7 @@ function ProfileButton({ style }: { style?: object }) {
   const press = useRef(new Animated.Value(1)).current;
   return (
     <Animated.View style={[{ transform: [{ scale: press }] }, style]}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8} onPress={() => router.navigate('/profile')}
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8} onPress={() => router.push('/profile')}
         onPressIn={() => Animated.spring(press, { toValue: 0.9, friction: 6, tension: 220, useNativeDriver: true }).start()}
         onPressOut={() => Animated.spring(press, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start()}
         style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
@@ -177,15 +176,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', headerRight: () => <ProfileButton style={{ marginRight: 16 }} /> }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
-      <Tabs.Screen name="profile" options={{
-        title: 'Profile',
-        headerRight: () => (
-          <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}
-            style={{ marginRight: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
-            <Gear color={t.ink} />
-          </Pressable>
-        ),
-      }} />
       {/* Food now lives on Home. Its old screen stays (hidden) for browsing past days, which will move into settings later. */}
       <Tabs.Screen name="food" options={{ title: 'Food log', href: null }} />
     </Tabs>

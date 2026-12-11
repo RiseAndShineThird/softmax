@@ -143,3 +143,9 @@ export const Person = ({ size = 22, color }: P) => (
     <Path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6" {...stroke(color)} />
   </Svg>
 );
+export const XMark = ({ size = 20, color }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Line x1="6" y1="6" x2="18" y2="18" {...stroke(color)} strokeWidth={2.2} />
+    <Line x1="18" y1="6" x2="6" y2="18" {...stroke(color)} strokeWidth={2.2} />
+  </Svg>
+);

@@ -18,7 +18,7 @@ export function WeightChart({ points, end, height = 220 }: { points: Point[]; en
   const pts = points.filter(p => p.date >= from && p.date <= end);
 
   if (pts.length < 2) {
-    return <View style={{ height: 110, justifyContent: 'center' }}><T mute style={{ textAlign: 'center' }}>Weigh in a couple of times to see your trend.</T></View>;
+    return <View style={{ height: 110, justifyContent: 'center' }}><T mute style={{ textAlign: 'center' }}>Weigh in twice to see your trend.</T></View>;
   }
   const avg = rollingAverage(pts);
   const vals = pts.map(p => p.value);
