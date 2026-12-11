@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Animated, Easing, Modal, Pressable, Text, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { Logo, useTheme } from '../../src/ui';
@@ -114,6 +115,44 @@ function TrackButton() {
   );
 }
 
+const MAIN = [
+  { name: 'index', label: 'Food' },
+  { name: 'lifts', label: 'Lifts' },
+  { name: 'profile', label: 'Profile' },
+];
+
+/**
+ * The bottom bar shows only the two screens you're NOT on, one each side of the +,
+ * always in the order Food, Lifts, Profile. So: on Food you see Lifts | + | Profile.
+ * The labels slide up and fade in whenever you switch.
+ */
+function SoftTabBar({ current, go }: { current: string; go: (name: string) => void }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const here = current === 'food' ? 'index' : current;
+  const [left, right] = MAIN.filter(m => m.name !== here);
+  const anim = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    anim.setValue(0);
+    Animated.spring(anim, { toValue: 1, friction: 7, tension: 120, useNativeDriver: true }).start();
+  }, [here, anim]);
+
+  const tab = (m: { name: string; label: string }) => (
+    <Pressable key={m.name} accessibilityRole="tab" accessibilityLabel={m.label} onPress={() => go(m.name)} style={{ flex: 1, alignItems: 'center', paddingTop: 16 }}>
+      <Animated.View style={{ opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+        <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>{m.label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: t.card, borderTopWidth: 1, borderTopColor: t.line, height: 88, paddingBottom: insets.bottom /* 88 tall like before, so the + and the Food screen's arrow line up the same */ }}>
+      {tab(left)}
+      <View style={{ width: 96 }}><TrackButton /></View>
+      {tab(right)}
+    </View>
+  );
+}
+
 export default function TabsLayout() {
   const t = useTheme();
   return (
@@ -124,19 +163,14 @@ export default function TabsLayout() {
         headerTintColor: t.ink,
         // Every tab shows the softmax wordmark at the top, like the first prototype.
         headerTitle: () => <Logo />,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.line, height: 88, paddingTop: 6 },
-        tabBarActiveTintColor: t.ink,
-        tabBarInactiveTintColor: t.mute,
-        tabBarLabelStyle: { fontWeight: '700' },
       }}
+      tabBar={({ state, navigation }) => <SoftTabBar current={state.routes[state.index].name} go={name => navigation.navigate(name)} />}
     >
       <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false, tabBarIcon: icon('◉') }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
       <Tabs.Screen name="profile" options={{
         title: 'Profile', tabBarIcon: icon('◎'),
-        // two tabs sit left of the +, one sits right: the right one takes double room so the + stays centered
-        tabBarItemStyle: { flex: 2 },
         headerRight: () => (
           <Pressable accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}
             style={{ marginRight: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, borderWidth: 1, borderColor: t.line, alignItems: 'center', justifyContent: 'center' }}>
