@@ -1,13 +1,15 @@
-import React from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { useStore } from '../../src/store';
 import { LiftCard } from '../../src/LiftCard';
 import { DAY_NAMES, GROUPS, type Group } from '../../src/logic';
-import { Button, Card, Chip, Empty, Row, Screen, Spread, T } from '../../src/ui';
+import { Button, Card, Empty, Row, Screen, Spread, T, useTheme } from '../../src/ui';
 
 export default function Lifts() {
+  const t = useTheme();
   const { state, update } = useStore();
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const lifts = Object.values(state.lifts);
 
   const toggle = (day: number, g: Group) =>
@@ -20,22 +22,41 @@ export default function Lifts() {
   return (
     <Screen>
       <Spread>
-        <T size={13} mute style={{ flex: 1 }}>Targets only go up after you hit them. If you beat a target mid-week, it updates to what you did.</T>
+        <T size={22} weight="800">Lifts</T>
         <Button kind="accent" title="Add lift" onPress={() => router.push('/lift')} />
       </Spread>
       {lifts.length === 0 ? <Empty>No lifts yet. Add your first one.</Empty> : lifts.map(l => <LiftCard key={l.id} lift={l} showEdit />)}
 
-      <Card>
-        <T size={17} weight="700">Weekly split</T>
-        <T size={13} mute>Tap a muscle group to put it on that day. Lifts for today's groups show on the Today tab.</T>
-        {DAY_NAMES.map((name, i) => (
-          <View key={name} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', paddingTop: 6 }}>
-            <T weight="700" style={{ width: 40, paddingTop: 6 }}>{name}</T>
-            <Row gap={6} style={{ flex: 1 }}>
-              {GROUPS.map(g => <Chip key={g} label={g} on={state.schedule[i]?.includes(g)} onPress={() => toggle(i, g)} />)}
-            </Row>
-          </View>
-        ))}
+      {/* Weekly split: one calm row per day; tap a day to choose its muscle groups. */}
+      <Card style={{ paddingVertical: 8 }}>
+        <T size={17} weight="700" style={{ paddingTop: 6, paddingBottom: 4 }}>Weekly split</T>
+        {DAY_NAMES.map((name, i) => {
+          const groups = state.schedule[i] ?? [];
+          const open = openDay === i;
+          return (
+            <View key={name} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: t.line }}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpenDay(open ? null : i)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+                <T weight="700" style={{ width: 44 }}>{name}</T>
+                <T mute={!groups.length} style={{ flex: 1, textTransform: 'capitalize' }}>{groups.length ? groups.join(' · ') : 'Rest'}</T>
+                <T mute style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</T>
+              </Pressable>
+              {open && (
+                <Row gap={8} style={{ paddingLeft: 56, paddingBottom: 14 }}>
+                  {GROUPS.map(g => {
+                    const on = groups.includes(g);
+                    return (
+                      <Pressable key={g} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => toggle(i, g)}
+                        style={{ minHeight: 38, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? t.acc : t.line, backgroundColor: on ? t.acc : 'transparent' }}>
+                        <T size={15} color={on ? '#fff' : t.ink} style={{ textTransform: 'capitalize' }}>{g}</T>
+                      </Pressable>
+                    );
+                  })}
+                </Row>
+              )}
+            </View>
+          );
+        })}
       </Card>
     </Screen>
   );
