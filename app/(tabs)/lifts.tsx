@@ -41,7 +41,7 @@ export default function Lifts() {
   // No workouts yet: one prompt, with the arrow pointing at the + (which makes a workout on this tab).
   if (workouts.length === 0 && !state.active) {
     return (
-      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 24, paddingBottom: 30, gap: 6 }}>
+      <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 6 }}>
         <T size={30} weight="800" style={{ textAlign: 'center' }}>Add Your First Workout!</T>
         <T mute style={{ textAlign: 'center', maxWidth: 300 }}>Build a workout like "Push day" from the exercises you do, then start it at the gym and tick off your sets.</T>
         <View style={{ marginTop: 24 }}><ArrowDown color={t.mute} size={90} /></View>
