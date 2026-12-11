@@ -69,10 +69,10 @@ test('weekly rate and rows', () => {
   assert.equal(rows[0].raw, 199);
 });
 
-test('steps landmark line', () => {
+test('steps line', () => {
   const g = blankState().goals;
   assert.match(stepsLine(10000, g), /Goal done/);
-  assert.match(stepsLine(5440, g), /Best Buy and back/); // 4560 steps = 2.4 mi = one round trip
+  assert.equal(stepsLine(5440, g), '4,560 steps to go: about 2.4 mi.');
 });
 
 import { recentFoods, lastMealDay, copyMeal, updateEntry, removeEntry, type Entry } from './logic.ts';

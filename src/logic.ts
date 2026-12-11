@@ -59,8 +59,6 @@ export interface Goals {
   steps: number;
   kcalPerStep: number;
   stepsPerMile: number;
-  landmark: string;
-  landmarkMiles: number;
   unit: Unit;
 }
 export interface State {
@@ -79,7 +77,7 @@ export const blankState = (): State => ({
   goals: {
     cal: 2600, protein: 180, carbs: 290, fat: 80,
     steps: 10000, kcalPerStep: 0.05, stepsPerMile: 1900,
-    landmark: 'Best Buy', landmarkMiles: 1.2, unit: 'lb',
+    unit: 'lb',
   },
   schedule: [['chest', 'shoulders'], ['back', 'arms'], ['legs'], [], ['chest', 'shoulders'], ['back', 'arms'], ['legs']],
   myFoods: [],
@@ -228,13 +226,8 @@ export function weeklyRows(pts: Point[]): WeekRow[] {
 export function stepsLine(steps: number, g: Goals): string {
   const left = g.steps - steps;
   if (left <= 0) return `Goal done. ${Math.round(-left).toLocaleString()} steps past it.`;
-  const miles = left / g.stepsPerMile;
-  const trips = miles / (2 * g.landmarkMiles);
-  const like =
-    miles <= g.landmarkMiles * 1.3 ? `about walking to ${g.landmark}`
-    : trips < 1.5 ? `about walking to ${g.landmark} and back`
-    : `${g.landmark} and back ${round1(trips)} times`;
-  return `${Math.round(left).toLocaleString()} steps to go: ${round1(miles)} mi, ${like}.`;
+  // A real nearby landmark ("like walking to Best Buy and back") comes later, from location.
+  return `${Math.round(left).toLocaleString()} steps to go: about ${round1(left / g.stepsPerMile)} mi.`;
 }
 
 // ---------- faster logging ----------
