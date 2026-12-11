@@ -16,12 +16,12 @@ const mealNow = () => {
 
 /**
  * One + button, a different job on each tab:
- * Food: track food (fans out three choices) · Lifts: new workout · Weight: log a weigh-in · Goals: track food.
+ * Food: track food (fans out three choices) · Lifts: new workout · Profile: log a weigh-in.
  */
-const plusLabel = (path: string) => (path.startsWith('/lifts') ? 'New workout' : path.startsWith('/weight') ? 'Log weigh-in' : 'Track food');
+const plusLabel = (path: string) => (path.startsWith('/lifts') ? 'New workout' : path.startsWith('/profile') ? 'Log weigh-in' : 'Track food');
 function plusAction(path: string, trackFood: () => void) {
   if (path.startsWith('/lifts')) router.push('/workout');
-  else if (path.startsWith('/weight')) router.push('/weigh-in');
+  else if (path.startsWith('/profile')) router.push('/weigh-in');
   else trackFood();
 }
 
@@ -133,8 +133,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Food', headerShown: false, tabBarIcon: icon('◉') }} />
       <Tabs.Screen name="lifts" options={{ title: 'Lifts', tabBarIcon: icon('▮') }} />
       <Tabs.Screen name="track" options={{ title: '', tabBarButton: () => <TrackButton /> }} />
-      <Tabs.Screen name="weight" options={{ title: 'Weight', tabBarIcon: icon('∿') }} />
-      <Tabs.Screen name="goals" options={{ title: 'Goals', tabBarIcon: icon('◎') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('◎') }} />
       {/* Food now lives on Home. Its old screen stays (hidden) for browsing past days, which will move into settings later. */}
       <Tabs.Screen name="food" options={{ title: 'Food log', href: null }} />
     </Tabs>

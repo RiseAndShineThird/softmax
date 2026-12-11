@@ -77,7 +77,7 @@ export default function Home() {
             <Info color={t.ink} />
           </Pressable>
           <Logo size={46} />
-          <Pressable accessibilityLabel="Goals and settings" style={circle} onPress={() => router.navigate('/goals')}>
+          <Pressable accessibilityLabel="Profile" style={circle} onPress={() => router.navigate('/profile')}>
             <Gear color={t.ink} />
           </Pressable>
         </View>
@@ -178,7 +178,7 @@ export default function Home() {
           )) : <T size={14} mute>{workout ? `No exercises in ${workout.name} yet.` : 'Start any of your workouts from the Lifts tab.'}</T>}
         </Pressable>
 
-        <Pressable onPress={() => router.navigate('/weight')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Pressable onPress={() => router.navigate('/profile')} style={{ backgroundColor: t.card, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: t.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T size={17} weight="700">Weight</T>
           <T>
             <T size={22} weight="800">{avg != null ? round1(avg) : '–'}</T>

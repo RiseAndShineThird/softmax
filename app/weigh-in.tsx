@@ -5,7 +5,7 @@ import { useStore } from '../src/store';
 import { round1, today } from '../src/logic';
 import { Button, Card, Field, Screen, T, toNum } from '../src/ui';
 
-/** Log a weigh-in: what the + does on the Weight tab. */
+/** Log a weigh-in: what the + does on the Profile tab. */
 export default function WeighIn() {
   const { state, update } = useStore();
   const u = state.goals.unit;
