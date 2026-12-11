@@ -178,3 +178,12 @@ test('a live workout: target prefill, previous, progression, history, suggestion
   assert.equal(suggestedWorkout(s, addDays(MON, 7))?.name, 'Push day');
   assert.equal(suggestedWorkout(s, addDays(MON, 8)), null);
 });
+
+import { EXERCISES, searchExercises } from './exercises.ts';
+test('exercise library search', () => {
+  assert.ok(EXERCISES.length > 150);
+  assert.equal(new Set(EXERCISES.map(e => e.name)).size, EXERCISES.length, 'no duplicate names');
+  assert.ok(searchExercises('db press').some(e => e.name === 'Dumbbell Shoulder Press'));
+  assert.ok(searchExercises('lat').some(e => e.name === 'Lat Pulldown'));
+  assert.ok(searchExercises('hamstrings machine').every(e => e.muscle === 'hamstrings'));
+});

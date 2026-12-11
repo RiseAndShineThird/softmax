@@ -7,12 +7,12 @@ import { Button, Card, Chip, Field, Row, Screen, T, toNum } from '../src/ui';
 
 export default function LiftEditor() {
   // `workout`: when adding from a workout's screen, the new exercise goes straight into that workout.
-  const { id, workout } = useLocalSearchParams<{ id?: string; workout?: string }>();
+  const { id, workout, name: preName } = useLocalSearchParams<{ id?: string; workout?: string; name?: string }>();
   const { state, update } = useStore();
   const u = state.goals.unit;
   const existing = id ? state.lifts[id] : undefined;
 
-  const [name, setName] = useState(existing?.name ?? '');
+  const [name, setName] = useState(existing?.name ?? preName ?? '');
   const [mode, setMode] = useState<'reps' | 'weight'>(existing?.mode ?? 'reps');
   // "Working weight" and "reps" show this week's target where it applies.
   const [weight, setWeight] = useState(existing ? String(existing.mode === 'weight' ? existing.target : existing.weight) : '');

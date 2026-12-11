@@ -3,7 +3,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useStore } from '../src/store';
 import { newId, removeWorkout, targetText } from '../src/logic';
-import { Button, Card, Chip, Field, Row, Screen, T, useTheme } from '../src/ui';
+import { Button, Card, Field, Screen, T, useTheme } from '../src/ui';
 
 /** Create or edit a workout: its name and the exercises in it. */
 export default function WorkoutEditor() {
@@ -29,7 +29,6 @@ export default function WorkoutEditor() {
     });
 
   const inIt = (w?.liftIds ?? []).map(x => state.lifts[x]).filter(Boolean);
-  const others = Object.values(state.lifts).filter(l => !(w?.liftIds ?? []).includes(l.id));
 
   const remove = () =>
     Alert.alert(`Delete ${w?.name ?? 'this workout'}?`, 'Days it was on become rest days. Your exercises and their history stay.', [
@@ -57,16 +56,10 @@ export default function WorkoutEditor() {
           </View>
         ))}
         <View style={{ paddingVertical: 10 }}>
-          <Button kind="accent" title="New exercise" onPress={() => { ensure(); router.push({ pathname: '/lift', params: { workout: id } }); }} />
+          <Button kind="accent" title="Add exercise" onPress={() => { ensure(); router.push({ pathname: '/exercise-pick', params: { workout: id } }); }} />
         </View>
       </Card>
 
-      {others.length > 0 && (
-        <Card>
-          <T size={17} weight="700">Add an exercise you already have</T>
-          <Row gap={8}>{others.map(l => <Chip key={l.id} label={`+ ${l.name}`} onPress={() => toggleLift(l.id)} />)}</Row>
-        </Card>
-      )}
 
       <Button title="Done" onPress={() => { ensure(); router.back(); }} />
       {w && <Button kind="ghost" title="Delete workout" onPress={remove} />}
